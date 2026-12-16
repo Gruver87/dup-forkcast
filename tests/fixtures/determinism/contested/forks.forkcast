@@ -1,0 +1,13 @@
+catalog "fc"
+catalog_version 1
+setting contested_at = 100
+fork one {
+  weight: 1.0
+  prefer_symbol: ["A"]
+  realize_at: 40
+}
+fork two {
+  weight: 1.0
+  prefer_symbol: ["B"]
+  realize_at: 40
+}

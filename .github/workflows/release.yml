@@ -1,0 +1,144 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to build (optional; default = current sha artifacts only)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  python-package:
+    name: sdist+wheel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Build
+        run: |
+          python -m pip install -U pip build
+          python -m build
+      - name: Upload dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-dist
+          path: dist/*
+
+  native-wheels:
+    name: native (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build native wheel
+        run: |
+          python -m pip install -U pip maturin
+          cd native
+          maturin build --release
+      - name: Collect wheel (POSIX)
+        if: runner.os != 'Windows'
+        run: |
+          mkdir -p native-out
+          find . -name 'forkcast_native-*.whl' -exec cp {} native-out/ \;
+          ls -la native-out
+      - name: Collect wheel (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force native-out | Out-Null
+          Get-ChildItem -Recurse -Filter "forkcast_native-*.whl" | ForEach-Object {
+            Copy-Item $_.FullName native-out/
+          }
+          Get-ChildItem native-out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.os }}
+          path: native-out/*
+
+  publish-release:
+    name: GitHub Release assets
+    needs: [python-package, native-wheels]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Stage assets
+        run: |
+          mkdir -p release-assets
+          cp artifacts/python-dist/* release-assets/ || true
+          cp artifacts/native-ubuntu-latest/* release-assets/ || true
+          cp artifacts/native-windows-latest/* release-assets/ || true
+          cp scripts/install.ps1 scripts/install.sh release-assets/
+          # Portable helper zip for Windows users without git
+          python - <<'PY'
+          import pathlib, zipfile
+          root = pathlib.Path("release-assets")
+          zpath = root / "forkcast-install-bundle.zip"
+          with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as zf:
+              for p in root.iterdir():
+                  if p.suffix in {".whl", ".tar.gz", ".ps1", ".sh"} and p.name != zpath.name:
+                      zf.write(p, p.name)
+              zf.writestr(
+                  "README-INSTALL.txt",
+                  "Forkcast portable install bundle\n"
+                  "================================\n"
+                  "Windows (PowerShell):\n"
+                  "  pip install dup_forkcast-*-py3-none-any.whl\n"
+                  "  # or: irm https://raw.githubusercontent.com/Gruver87/dup-forkcast/main/scripts/install.ps1 | iex\n"
+                  "\n"
+                  "Linux:\n"
+                  "  pip install dup_forkcast-*-py3-none-any.whl\n"
+                  "  # or: curl -fsSL https://raw.githubusercontent.com/Gruver87/dup-forkcast/main/scripts/install.sh | bash\n"
+                  "\n"
+                  "Optional accel: pip install forkcast_native-*.whl for your OS.\n"
+                  "Then: forkcast --version && forkcast serve\n"
+                  "Scores = resemblance, not audit PASS.\n",
+              )
+          print("wrote", zpath)
+          PY
+          ls -la release-assets
+      - name: Create / update release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-assets/*
+          generate_release_notes: true
+          body: |
+            ## Install
+
+            **Windows (PowerShell):**
+            ```powershell
+            irm https://raw.githubusercontent.com/Gruver87/dup-forkcast/main/scripts/install.ps1 | iex
+            # or from this release:
+            pip install dup_forkcast-*-py3-none-any.whl
+            ```
+
+            **Linux:**
+            ```bash
+            curl -fsSL https://raw.githubusercontent.com/Gruver87/dup-forkcast/main/scripts/install.sh | bash
+            # or:
+            pip install dup_forkcast-*-py3-none-any.whl
+            ```
+
+            Optional Rust accel: install matching `forkcast_native-*.whl`.
+
+            Honesty: scores measure resemblance — not audit PASS.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -253,11 +253,34 @@ def _scan_python(root: str, ignore_dirs: Set[str]) -> Morph:
     return morph
 
 
-def scan(root: str, ignore: Optional[Iterable[str]] = None) -> Morph:
+def filter_paths(morph: Morph, exclude_globs: Optional[Sequence[str]] = None) -> Morph:
+    """Drop paths matching exclude globs (post-scan). Mutates a shallow copy view."""
+    if not exclude_globs:
+        return morph
+    keep = {p for p in morph.paths if not match_any(p, exclude_globs)}
+    if keep == morph.paths:
+        return morph
+    view = Morph(root=morph.root, engine=morph.engine, frozen_sha="")
+    view.paths = keep
+    view.files = {p: morph.files[p] for p in keep if p in morph.files}
+    view.modules = {m: p for m, p in morph.modules.items() if p in keep}
+    view.edges = [e for e in morph.edges if e.src in keep]
+    view.symbols = set(morph.symbols)  # best-effort; path clauses already filtered
+    return view
+
+
+def scan(root: str, ignore: Optional[Iterable[str]] = None,
+         exclude_globs: Optional[Sequence[str]] = None) -> Morph:
     root = os.path.abspath(root)
     ignore_dirs = set(IGNORE_DIRS)
     if ignore:
-        ignore_dirs.update(ignore)
+        # bare names go to walk skip; globs handled via exclude_globs
+        for item in ignore:
+            s = str(item).strip().replace("\\", "/")
+            if "/" not in s.rstrip("/") and "*" not in s and "?" not in s:
+                ignore_dirs.add(s)
+            elif s.endswith("/**") and "/" not in s[:-3] and "*" not in s[:-3]:
+                ignore_dirs.add(s[:-3])
 
     from . import accel
 
@@ -267,8 +290,9 @@ def scan(root: str, ignore: Optional[Iterable[str]] = None) -> Morph:
         morph.paths = set(native.get("paths") or [])
         morph.files = dict(native.get("files") or {})
         _enrich_ast(morph)
-        return morph
-    return _scan_python(root, ignore_dirs)
+    else:
+        morph = _scan_python(root, ignore_dirs)
+    return filter_paths(morph, exclude_globs)
 
 
 def paths_matching(morph: Morph, patterns: Sequence[str]) -> List[str]:
@@ -282,6 +306,48 @@ def paths_matching(morph: Morph, patterns: Sequence[str]) -> List[str]:
 
 def any_path_matches(morph: Morph, patterns: Sequence[str]) -> bool:
     return bool(paths_matching(morph, patterns))
+
+
+def scope_is_all(scope: Optional[Sequence[str]]) -> bool:
+    if not scope:
+        return True
+    return any(s in ("**", "*", "**/*") for s in scope)
+
+
+def scope_morph(morph: Morph, scope: Optional[Sequence[str]]) -> Morph:
+    """Return a morph view limited to paths matching scope globs (default: all)."""
+    if scope_is_all(scope):
+        return morph
+    assert scope is not None
+    keep = {p for p in morph.paths if match_any(p, scope)}
+    if keep == morph.paths:
+        return morph
+    view = Morph(root=morph.root, engine=morph.engine, frozen_sha=morph.frozen_sha)
+    view.paths = keep
+    view.files = {p: morph.files[p] for p in keep if p in morph.files}
+    view.modules = {m: p for m, p in morph.modules.items() if p in keep}
+    view.edges = [e for e in morph.edges if e.src in keep]
+    # Re-derive symbols from kept files only via AST would be expensive;
+    # keep symbols that appear in kept file texts (best-effort) plus full set
+    # filtered by presence in kept paths' content is approximate — use full
+    # symbol table but path/edge/text clauses already scoped. Prefer symbols
+    # still checked against full morph unless we rebuild; rebuild lightly:
+    view.symbols = set()
+    for p, text in view.files.items():
+        if not p.endswith((".py", ".pyi")) or not text:
+            continue
+        try:
+            tree = ast.parse(text)
+        except SyntaxError:
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                view.symbols.add(node.name)
+            elif isinstance(node, ast.Assign):
+                for t in node.targets:
+                    if isinstance(t, ast.Name):
+                        view.symbols.add(t.id)
+    return view
 
 
 def edges_matching(morph: Morph, frm: Sequence[str], to: Sequence[str]) -> List[ImportEdge]:

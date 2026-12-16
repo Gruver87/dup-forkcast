@@ -57,9 +57,14 @@ class FinalSurfaceTests(unittest.TestCase):
             readme = fh.read()
         self.assertNotIn("D:\\DUP_Projects", readme)
         self.assertNotIn("D:/DUP_Projects", readme)
-        self.assertTrue(readme.lower().startswith("# forkcast"))
-        # benefit-first: should not open with negation stack
-        lead = "\n".join(readme.splitlines()[2:6]).lower()
+        # hero card may precede the H1 (same pattern as other DUP repos)
+        self.assertIn("\n# forkcast\n", "\n" + readme.lower())
+        self.assertIn("card-dup-forkcast.png", readme)
+        self.assertIn("docs/console/console-en.png", readme)
+        self.assertIn("docs/console/console-ru.png", readme)
+        # benefit-first: should not open with negation stack under the title
+        title_i = readme.lower().index("# forkcast")
+        lead = "\n".join(readme[title_i:].splitlines()[1:5]).lower()
         self.assertNotIn("not adrs", lead)
 
 

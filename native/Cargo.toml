@@ -1,6 +1,6 @@
 [package]
 name = "forkcast_native"
-version = "0.2.0"
+version = "0.3.2"
 edition = "2021"
 description = "Critical-path morphometry accelerator for Forkcast"
 license = "MIT"

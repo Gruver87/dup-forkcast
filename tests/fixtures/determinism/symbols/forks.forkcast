@@ -1,0 +1,7 @@
+catalog "fs"
+catalog_version 1
+fork has_hero {
+  prefer_symbol: ["Hero"]
+  avoid_symbol: ["Villain"]
+  realize_at: 40
+}

@@ -1,0 +1,7 @@
+catalog "fn"
+catalog_version 1
+fork clean {
+  require_absent: ["secret/**"]
+  prefer_symbol: ["keep"]
+  realize_at: 40
+}

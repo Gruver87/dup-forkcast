@@ -1,0 +1,7 @@
+catalog "fi"
+catalog_version 1
+fork wired {
+  require_edge: { from: ["pkg/a.py"], to: ["pkg/b.py"] }
+  prefer_symbol: ["X"]
+  realize_at: 50
+}

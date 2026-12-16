@@ -4,15 +4,18 @@ Public API:
     from forkcast import score
     result = score(".", catalog="forks/")
 
-Stdlib only. No network. No telemetry.
+    from forkcast.remote import fetch_github
+    meta = fetch_github("owner/repo")
+
+Local-first; network only when ranking a GitHub `--repo`. No telemetry.
 A high score means the tree looks like that future — not an audit PASS.
 """
 from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
-__version__ = "0.2.0"
-__all__ = ["__version__", "score", "load_catalog", "scan"]
+__version__ = "0.4.1"
+__all__ = ["__version__", "score", "load_catalog", "scan", "fetch_github"]
 
 
 def __getattr__(name: str) -> Any:
@@ -22,6 +25,9 @@ def __getattr__(name: str) -> Any:
     if name == "scan":
         from .morph import scan
         return scan
+    if name == "fetch_github":
+        from .remote import fetch_github
+        return fetch_github
     raise AttributeError(name)
 
 

@@ -1,5 +1,76 @@
 # Changelog
 
+## 0.4.1 — 2026-12-16
+
+Ship cut: remaining trust tools + bilingual dashboard + showcase screenshots.
+
+- `diff-catalog`, `parity` (python↔rust scores)
+- Example workflow `.github/workflows/forkcast-gate.yml`
+- Dashboard: EN/RU toggle, brief, determinism/parity pills, catalog hash
+- API: `/api/determinism`, `/api/parity`, `/api/export?format=brief`
+- `docs/console/console-{en,ru}.png` + `docs/CONSOLE.md` showcase shots
+
+## 0.4.0 — 2026-12-16
+
+Trust / CI contract (DeepSeek+Qwen full-max audit):
+
+- Determinism: `forkcast verify --determinism` (+ `--fixtures` golden suite)
+- Drift baseline block (`catalog_hash`, seal id, fileset); `--fail-on-contested`,
+  `--fail-on-catalog-change`
+- Semantic `validate --strict` with stable warning codes
+- `.forkcastignore` + fileset hash in seals / rank JSON
+- Catalog provenance; refuse sealing remote-sourced catalogs unless
+  `--allow-remote-catalog`
+- `rank --format brief` / `forkcast brief --pr`; `pack --pr-comment`
+- `doctor --ci`; seal `--note` rationale
+
+## 0.3.2 — 2026-12-16
+
+Easy download / install for Windows + Linux:
+
+- `scripts/install.ps1` — one-liner: `irm …/install.ps1 | iex`
+- `scripts/install.sh` — one-liner: `curl …/install.sh | bash`
+- GitHub Actions `release.yml` — on `v*` tag publishes wheels + native + install bundle zip
+- `scripts/build_portable.ps1` / `.sh` — local sdist/wheel build
+- `verify.sh` alongside `verify.ps1`
+- `forkcast update` — check latest GitHub release + print install lines
+- `forkcast batch` — rank many repos with one catalog
+- project.urls + OS classifiers for discoverability
+
+## 0.3.1 — 2026-12-16
+
+Dashboard + compare max cut:
+
+- Full ops dashboard: Rank / Explain / GitHub / Compare / Drift / Catalog / Ops
+- API: `/api/catalog`, `/api/validate`, `/api/fork`, `/api/compare`, `/api/export`,
+  `/api/remotes`, `/api/accel`, drift `?since=&fail_on=`
+- `forkcast compare --right owner/repo` — same catalog across trees
+- Export JSON / MD / SARIF from UI; contribution bars; history sparkline
+- Bearer token field in UI; remote fetch rate-limit; cached remotes list
+
+## 0.3.0 — 2026-12-16
+
+Network GitHub scoring (local-first remains default):
+
+- `forkcast --repo owner/repo rank` — fetch + score against workspace catalog
+- `forkcast github fetch|info|rank owner/repo[@ref]`
+- Tarball download via GitHub API (stdlib); optional `git clone --depth 1`
+- Cache under `.forkcast/remotes/`; `FORKCAST_GITHUB_TOKEN` / `GITHUB_TOKEN`
+- Dashboard: Rank GitHub + `POST /api/remote` / `GET /api/remote/info`
+- Host allowlist: github.com only (no arbitrary URL fetch)
+
+## 0.2.1 — 2026-12-16
+
+Max-strength gaps from DeepSeek+Qwen audit:
+
+- Fork `scope:` — limit morphometry clauses to a subtree
+- `rank --format explain-json` / `--explain-json` — per-clause contributions
+- `/api/rank?explain=1` — same attribution over the dashboard API
+- `drift --since <seal> --fail-on <delta>` — CI baseline gate
+- `serve --token` — Bearer auth for `/api/*`; CORS closed by default
+- `catalog_version` + `forkcast validate`
+- Doctor tips (scope, drift gates, serve bind policy)
+
 ## 0.2.0 — 2026-12-16
 
 Final feature release:

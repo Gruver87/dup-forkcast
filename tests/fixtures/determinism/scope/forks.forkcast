@@ -1,0 +1,8 @@
+catalog "fsc"
+catalog_version 1
+fork scoped {
+  scope: ["src/**"]
+  require_absent: ["vendor/**"]
+  prefer_symbol: ["keep"]
+  realize_at: 40
+}

@@ -6,138 +6,456 @@
 <title>Forkcast Dashboard</title>
 <style>
   :root {
-    --bg: #0e1116;
-    --panel: #161b22;
-    --line: #2a3340;
-    --text: #e6edf3;
-    --muted: #8b9bb0;
-    --accent: #3dd6c6;
+    --bg: #0b0f14;
+    --panel: #121820;
+    --line: #243041;
+    --text: #e8eef6;
+    --muted: #8a9bb0;
+    --accent: #2ec4b6;
+    --accent2: #4f8cff;
     --warn: #e3b341;
     --bad: #f85149;
     --ok: #3fb950;
     --font: "IBM Plex Mono", "Cascadia Code", "SF Mono", Consolas, monospace;
+    --display: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0; min-height: 100vh;
+    margin: 0; min-height: 100vh; color: var(--text); font: 13px/1.45 var(--font);
     background:
-      radial-gradient(1200px 600px at 10% -10%, #1a2838 0%, transparent 55%),
-      radial-gradient(900px 500px at 100% 0%, #14221f 0%, transparent 50%),
-      var(--bg);
-    color: var(--text); font: 14px/1.45 var(--font);
+      radial-gradient(900px 480px at 8% -8%, #183044 0%, transparent 55%),
+      radial-gradient(700px 420px at 100% 0%, #0f2a24 0%, transparent 50%),
+      linear-gradient(180deg, #0d1218, var(--bg));
   }
   header {
-    padding: 1.25rem 1.5rem 0.75rem;
+    padding: 1rem 1.25rem 0.75rem;
     border-bottom: 1px solid var(--line);
-    display: flex; flex-wrap: wrap; gap: 1rem; align-items: baseline; justify-content: space-between;
+    display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between;
   }
-  h1 { margin: 0; font-size: 1.15rem; letter-spacing: 0.04em; }
+  .brand { display: flex; flex-direction: column; gap: 0.15rem; }
+  h1 { margin: 0; font: 700 1.2rem/1.1 var(--display); letter-spacing: 0.06em; }
   h1 span { color: var(--accent); }
   .meta { color: var(--muted); font-size: 12px; }
-  main {
-    display: grid;
-    grid-template-columns: 1.2fr 0.8fr;
-    gap: 1rem;
-    padding: 1rem 1.5rem 2rem;
+  .lang-switch { display: inline-flex; gap: 0.25rem; }
+  .lang-switch .pill { min-width: 2.4rem; text-align: center; }
+  .tabs {
+    display: flex; flex-wrap: wrap; gap: 0.35rem; padding: 0.75rem 1.25rem 0;
   }
-  @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+  .tab {
+    background: transparent; border: 1px solid var(--line); color: var(--muted);
+    border-radius: 999px; padding: 0.35rem 0.75rem; font: inherit; cursor: pointer;
+  }
+  .tab.on { border-color: var(--accent); color: var(--accent); background: #12302c; }
+  main { padding: 0.85rem 1.25rem 2rem; display: none; }
+  main.on { display: block; }
+  .grid {
+    display: grid; gap: 0.85rem;
+    grid-template-columns: 1.35fr 0.9fr;
+  }
+  .grid-3 { display: grid; gap: 0.85rem; grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 1100px) {
+    .grid, .grid-3 { grid-template-columns: 1fr; }
+  }
   .panel {
-    background: color-mix(in srgb, var(--panel) 92%, transparent);
+    background: color-mix(in srgb, var(--panel) 94%, transparent);
     border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 1rem;
+    border-radius: 12px;
+    padding: 0.95rem 1rem;
   }
-  .panel h2 { margin: 0 0 0.75rem; font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
-  .leader {
-    font-size: 1.6rem; margin: 0.2rem 0 0.5rem;
+  .panel h2 {
+    margin: 0 0 0.7rem; font: 600 0.72rem/1 var(--display);
+    color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em;
   }
+  .leader { font: 700 1.7rem/1.1 var(--display); margin: 0.15rem 0 0.35rem; }
   .bar {
-    height: 8px; border-radius: 999px; background: #222a35; overflow: hidden; margin: 0.35rem 0 0.75rem;
+    height: 8px; border-radius: 999px; background: #1c2530; overflow: hidden; margin: 0.4rem 0 0.7rem;
   }
-  .bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), #5b8def); }
+  .bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  .mini {
+    height: 5px; border-radius: 999px; background: #1c2530; overflow: hidden; margin-top: 0.25rem;
+  }
+  .mini > i { display: block; height: 100%; background: var(--accent); opacity: 0.85; }
   table { width: 100%; border-collapse: collapse; }
-  th, td { text-align: left; padding: 0.45rem 0.35rem; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  th, td { text-align: left; padding: 0.4rem 0.3rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; font-size: 11px; }
   .status { font-size: 12px; }
   .emerging { color: var(--ok); }
   .contending { color: var(--warn); }
   .fading, .expired { color: var(--bad); }
   .pill {
-    display: inline-block; padding: 0.15rem 0.5rem; border-radius: 999px;
+    display: inline-block; padding: 0.12rem 0.45rem; border-radius: 999px;
     border: 1px solid var(--line); color: var(--muted); font-size: 11px;
   }
   .pill.on { border-color: var(--accent); color: var(--accent); }
-  .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem; }
-  button {
-    background: #21262d; color: var(--text); border: 1px solid var(--line);
-    border-radius: 8px; padding: 0.45rem 0.75rem; font: inherit; cursor: pointer;
+  .actions { display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; margin-top: 0.55rem; }
+  button, .btn {
+    background: #1a222c; color: var(--text); border: 1px solid var(--line);
+    border-radius: 8px; padding: 0.42rem 0.7rem; font: inherit; cursor: pointer;
   }
-  button:hover { border-color: var(--accent); color: var(--accent); }
-  pre {
+  button:hover, .btn:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { border-color: #1f6f68; background: #143832; color: var(--accent); }
+  input, select {
+    background: #1a222c; border: 1px solid var(--line); color: var(--text);
+    border-radius: 8px; padding: 0.42rem 0.65rem; font: inherit; min-width: 0;
+  }
+  input.grow { flex: 1; min-width: 10rem; }
+  pre, .box {
     margin: 0; white-space: pre-wrap; word-break: break-word;
-    color: var(--muted); font-size: 12px; max-height: 280px; overflow: auto;
+    color: var(--muted); font-size: 12px; max-height: 320px; overflow: auto;
   }
-  .claim { color: var(--muted); font-size: 12px; margin-top: 0.15rem; }
-  footer { padding: 0 1.5rem 1.5rem; color: var(--muted); font-size: 12px; }
+  .claim { color: var(--muted); font-size: 11px; margin-top: 0.12rem; }
+  .row-click { cursor: pointer; }
+  .row-click:hover td { background: #16202a; }
+  .contrib { margin: 0.35rem 0 0.6rem; padding-left: 0.2rem; }
+  .contrib .line {
+    display: grid; grid-template-columns: 9rem 1fr 3.5rem; gap: 0.4rem; align-items: center;
+    margin: 0.2rem 0; font-size: 11px; color: var(--muted);
+  }
+  .contrib .ok { color: var(--ok); }
+  .contrib .bad { color: var(--bad); }
+  .spark {
+    display: flex; align-items: flex-end; gap: 3px; height: 36px; margin: 0.4rem 0 0.6rem;
+  }
+  .spark span {
+    flex: 1; background: color-mix(in srgb, var(--accent) 55%, #1c2530);
+    border-radius: 2px 2px 0 0; min-width: 4px;
+  }
+  .tips li { margin: 0.25rem 0; color: var(--muted); }
+  .toast {
+    position: fixed; right: 1rem; bottom: 1rem; max-width: 24rem;
+    background: #182230; border: 1px solid var(--line); border-radius: 10px;
+    padding: 0.7rem 0.9rem; color: var(--text); display: none; z-index: 20;
+  }
+  .toast.on { display: block; }
+  .toast.err { border-color: var(--bad); }
+  footer { padding: 0 1.25rem 1.25rem; color: var(--muted); font-size: 12px; }
+  .hidden { display: none !important; }
+  details.fork-detail { margin: 0.15rem 0; }
+  details.fork-detail summary { cursor: pointer; list-style: none; }
+  details.fork-detail summary::-webkit-details-marker { display: none; }
 </style>
 </head>
 <body>
 <header>
-  <div>
+  <div class="brand">
     <h1>FORK<span>CAST</span></h1>
     <div class="meta" id="subtitle">loading…</div>
   </div>
-  <div class="meta" id="clock"></div>
-</header>
-<main>
-  <section class="panel">
-    <h2>Ranking</h2>
-    <div class="leader" id="leader">—</div>
-    <div class="meta" id="spread"></div>
-    <div class="bar"><i id="leaderBar" style="width:0%"></i></div>
-    <div class="actions">
-      <button type="button" id="btnRefresh">Refresh</button>
-      <button type="button" id="btnRank">Re-rank + seal</button>
-      <span class="pill" id="enginePill">engine</span>
-      <span class="pill" id="contestPill">contest</span>
+  <div class="actions" style="margin:0">
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button type="button" class="pill on" id="langEn" data-lang="en">EN</button>
+      <button type="button" class="pill" id="langRu" data-lang="ru">RU</button>
     </div>
-    <table>
-      <thead><tr><th>fork</th><th>score</th><th>w</th><th>status</th></tr></thead>
-      <tbody id="forkRows"></tbody>
-    </table>
-  </section>
+    <label class="meta"><input type="checkbox" id="autoRefresh"> <span data-i18n="auto">auto 15s</span></label>
+    <input id="apiToken" type="password" data-i18n-placeholder="tokenPh" placeholder="API token" style="width:8rem" title="Bearer token if serve --token">
+    <span class="pill" id="enginePill">engine</span>
+    <span class="pill" id="authPill">auth</span>
+    <span class="meta" id="clock"></span>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button type="button" class="tab on" data-tab="rank" data-i18n="tabRank">Rank</button>
+  <button type="button" class="tab" data-tab="explain" data-i18n="tabExplain">Explain</button>
+  <button type="button" class="tab" data-tab="github" data-i18n="tabGithub">GitHub</button>
+  <button type="button" class="tab" data-tab="compare" data-i18n="tabCompare">Compare</button>
+  <button type="button" class="tab" data-tab="drift" data-i18n="tabDrift">Drift</button>
+  <button type="button" class="tab" data-tab="catalog" data-i18n="tabCatalog">Catalog</button>
+  <button type="button" class="tab" data-tab="ops" data-i18n="tabOps">Ops</button>
+</nav>
+
+<main id="tab-rank" class="on">
+  <div class="grid">
+    <section class="panel">
+      <h2 data-i18n="hRanking">Ranking</h2>
+      <div class="leader" id="leader">—</div>
+      <div class="meta" id="spread"></div>
+      <div class="bar"><i id="leaderBar" style="width:0%"></i></div>
+      <div class="actions">
+        <button type="button" class="primary" id="btnRefresh" data-i18n="btnRefresh">Refresh</button>
+        <button type="button" id="btnRank" data-i18n="btnRank">Re-rank + seal</button>
+        <button type="button" id="btnBrief" data-i18n="btnBrief">Brief</button>
+        <button type="button" id="btnExportJson">JSON</button>
+        <button type="button" id="btnExportMd">MD</button>
+        <button type="button" id="btnExportSarif">SARIF</button>
+        <span class="pill" id="contestPill">contest</span>
+        <span class="pill" id="hashPill">hash</span>
+      </div>
+      <div class="meta" id="remoteMeta" style="margin-top:0.5rem"></div>
+      <pre id="briefBox" class="hidden" style="margin-top:0.6rem;max-height:160px"></pre>
+      <table>
+        <thead><tr><th data-i18n="thFork">fork</th><th>score</th><th>w</th><th>ok</th><th data-i18n="thStatus">status</th></tr></thead>
+        <tbody id="forkRows"></tbody>
+      </table>
+    </section>
+    <section class="panel">
+      <h2 data-i18n="hTrail">Score trail (history)</h2>
+      <div class="spark" id="spark"></div>
+      <div class="meta" id="sparkMeta">—</div>
+      <h2 style="margin-top:1rem" data-i18n="hMorph">Morphometry</h2>
+      <div class="grid-3" id="morphCards" style="grid-template-columns:1fr 1fr; gap:0.5rem"></div>
+      <h2 style="margin-top:1rem" data-i18n="hTips">Doctor tips</h2>
+      <ul class="tips" id="tipsBox"></ul>
+    </section>
+  </div>
+</main>
+
+<main id="tab-explain">
+  <div class="grid">
+    <section class="panel">
+      <h2>Clause contributions</h2>
+      <div class="actions" style="margin-top:0">
+        <select id="explainFork"></select>
+        <button type="button" id="btnExplain">Load</button>
+      </div>
+      <div id="explainBody" class="contrib" style="margin-top:0.8rem">Select a fork.</div>
+    </section>
+    <section class="panel">
+      <h2>Evidence JSON</h2>
+      <pre id="explainJson">—</pre>
+    </section>
+  </div>
+</main>
+
+<main id="tab-github">
+  <div class="grid">
+    <section class="panel">
+      <h2>Rank GitHub repo</h2>
+      <div class="actions">
+        <input class="grow" id="ghRepo" type="text" placeholder="owner/repo or https://github.com/…">
+        <input id="ghRef" type="text" placeholder="ref (optional)" style="width:8rem">
+        <button type="button" class="primary" id="btnRemote">Fetch + rank</button>
+        <button type="button" id="btnRemoteInfo">Info</button>
+        <label class="meta"><input type="checkbox" id="ghSeal"> seal</label>
+      </div>
+      <div class="meta" id="ghInfo" style="margin-top:0.6rem">—</div>
+      <div class="leader" id="ghLeader" style="font-size:1.3rem;margin-top:0.8rem">—</div>
+      <table>
+        <thead><tr><th>fork</th><th>score</th><th>status</th></tr></thead>
+        <tbody id="ghForkRows"></tbody>
+      </table>
+    </section>
+    <section class="panel">
+      <h2>Cached remotes</h2>
+      <div class="actions" style="margin-top:0">
+        <button type="button" id="btnRemotes">Refresh cache list</button>
+      </div>
+      <table>
+        <thead><tr><th>slug</th><th>ref</th><th>when</th><th></th></tr></thead>
+        <tbody id="remoteRows"></tbody>
+      </table>
+    </section>
+  </div>
+</main>
+
+<main id="tab-compare">
   <section class="panel">
-    <h2>Drift / History / Doctor</h2>
-    <div id="driftBox" class="meta">—</div>
-    <h2 style="margin-top:1.25rem">Recent seals</h2>
-    <table>
-      <thead><tr><th>day</th><th>leader</th><th>spread</th><th>seal</th></tr></thead>
-      <tbody id="histRows"></tbody>
+    <h2>Compare trees (same catalog)</h2>
+    <div class="actions">
+      <input class="grow" id="cmpLeft" type="text" placeholder="left: empty = local, or owner/repo">
+      <input class="grow" id="cmpRight" type="text" placeholder="right: owner/repo (required)">
+      <input id="cmpRef" type="text" placeholder="ref" style="width:7rem">
+      <button type="button" class="primary" id="btnCompare">Compare</button>
+    </div>
+    <div class="meta" id="cmpMeta" style="margin-top:0.6rem">Left defaults to this workspace; right must be GitHub.</div>
+    <table style="margin-top:0.8rem">
+      <thead><tr><th>fork</th><th>left</th><th>right</th><th>Δ</th><th>prefer</th></tr></thead>
+      <tbody id="cmpRows"></tbody>
     </table>
-    <h2 style="margin-top:1.25rem">Doctor</h2>
-    <pre id="doctorBox">—</pre>
   </section>
 </main>
-<footer id="note">Scores measure resemblance — not audit PASS.</footer>
+
+<main id="tab-drift">
+  <div class="grid">
+    <section class="panel">
+      <h2>Drift gate</h2>
+      <div class="actions">
+        <input id="driftSince" type="text" placeholder="since seal prefix / latest" class="grow">
+        <input id="driftFailOn" type="number" placeholder="fail-on Δ" style="width:7rem" value="15">
+        <button type="button" class="primary" id="btnDrift">Check drift</button>
+      </div>
+      <div id="driftBox" class="meta" style="margin-top:0.7rem">—</div>
+      <table style="margin-top:0.7rem">
+        <thead><tr><th>fork</th><th>prev</th><th>now</th><th>delta</th></tr></thead>
+        <tbody id="driftRows"></tbody>
+      </table>
+    </section>
+    <section class="panel">
+      <h2>Seal history</h2>
+      <table>
+        <thead><tr><th>day</th><th>leader</th><th>spread</th><th>seal</th></tr></thead>
+        <tbody id="histRows"></tbody>
+      </table>
+    </section>
+  </div>
+</main>
+
+<main id="tab-catalog">
+  <div class="grid">
+    <section class="panel">
+      <h2>Catalog forks</h2>
+      <div class="meta" id="catMeta">—</div>
+      <table style="margin-top:0.6rem">
+        <thead><tr><th>id</th><th>weight</th><th>horizon</th><th>scope</th><th>claim</th></tr></thead>
+        <tbody id="catRows"></tbody>
+      </table>
+    </section>
+    <section class="panel">
+      <h2>Validate</h2>
+      <div class="actions" style="margin-top:0">
+        <button type="button" id="btnValidate">Run validate</button>
+        <span class="pill" id="valPill">—</span>
+      </div>
+      <pre id="valBox" style="margin-top:0.7rem">—</pre>
+    </section>
+  </div>
+</main>
+
+<main id="tab-ops">
+  <div class="grid">
+    <section class="panel">
+      <h2 data-i18n="hDoctor">Doctor</h2>
+      <div class="actions" style="margin-top:0">
+        <button type="button" id="btnDet" data-i18n="btnDet">Determinism</button>
+        <button type="button" id="btnParity" data-i18n="btnParity">Accel parity</button>
+        <span class="pill" id="detPill">—</span>
+        <span class="pill" id="parPill">—</span>
+      </div>
+      <pre id="doctorBox" style="margin-top:0.6rem">—</pre>
+    </section>
+    <section class="panel">
+      <h2 data-i18n="hAccel">Accel / API</h2>
+      <pre id="accelBox">—</pre>
+      <h2 style="margin-top:1rem" data-i18n="hInstall">Install / update</h2>
+      <div class="meta" id="installBox">
+        Windows: <code>irm https://raw.githubusercontent.com/Gruver87/dup-forkcast/main/scripts/install.ps1 | iex</code><br>
+        Linux: <code>curl -fsSL https://raw.githubusercontent.com/Gruver87/dup-forkcast/main/scripts/install.sh | bash</code><br>
+        Check: <code>forkcast update</code> · Releases: github.com/Gruver87/dup-forkcast/releases
+      </div>
+      <h2 style="margin-top:1rem" data-i18n="hHonesty">Honesty</h2>
+      <div class="meta" id="note" data-i18n="note">Scores measure resemblance — not audit PASS.</div>
+    </section>
+  </div>
+</main>
+
+<footer data-i18n="footer">Forkcast dashboard · local-first · GitHub optional · resemblance ≠ PASS</footer>
+<div class="toast" id="toast"></div>
+
 <script>
-async function get(path) {
-  const r = await fetch(path);
-  if (!r.ok) throw new Error(await r.text());
-  return r.json();
+const state = { rank: null, status: null, timer: null, lang: localStorage.getItem('forkcast_lang') || 'en' };
+const I18N = {
+  en: {
+    auto: 'auto 15s', tokenPh: 'API token',
+    tabRank: 'Rank', tabExplain: 'Explain', tabGithub: 'GitHub', tabCompare: 'Compare',
+    tabDrift: 'Drift', tabCatalog: 'Catalog', tabOps: 'Ops',
+    hRanking: 'Ranking', hTrail: 'Score trail (history)', hMorph: 'Morphometry', hTips: 'Doctor tips',
+    btnRefresh: 'Refresh', btnRank: 'Re-rank + seal', btnBrief: 'Brief',
+    thFork: 'fork', thStatus: 'status',
+    hDoctor: 'Doctor', hAccel: 'Accel / API', hInstall: 'Install / update', hHonesty: 'Honesty',
+    btnDet: 'Determinism', btnParity: 'Accel parity',
+    note: 'Scores measure resemblance — not audit PASS.',
+    footer: 'Forkcast dashboard · local-first · GitHub optional · resemblance ≠ PASS',
+    sourceLocal: 'source: local workspace',
+  },
+  ru: {
+    auto: 'авто 15с', tokenPh: 'API токен',
+    tabRank: 'Ранг', tabExplain: 'Разбор', tabGithub: 'GitHub', tabCompare: 'Сравнение',
+    tabDrift: 'Дрифт', tabCatalog: 'Каталог', tabOps: 'Опс',
+    hRanking: 'Ранжирование', hTrail: 'История оценок', hMorph: 'Морфометрия', hTips: 'Подсказки doctor',
+    btnRefresh: 'Обновить', btnRank: 'Пересчёт + seal', btnBrief: 'Кратко',
+    thFork: 'форк', thStatus: 'статус',
+    hDoctor: 'Doctor', hAccel: 'Ускорение / API', hInstall: 'Установка / обновление', hHonesty: 'Честность',
+    btnDet: 'Детерминизм', btnParity: 'Паритет accel',
+    note: 'Оценки — сходство с заявленным future, не audit PASS.',
+    footer: 'Дашборд Forkcast · сначала локально · GitHub опционально · resemblance ≠ PASS',
+    sourceLocal: 'источник: локальный workspace',
+  },
+};
+function applyLang(lang) {
+  state.lang = lang;
+  localStorage.setItem('forkcast_lang', lang);
+  document.documentElement.lang = lang;
+  document.getElementById('langEn').classList.toggle('on', lang === 'en');
+  document.getElementById('langRu').classList.toggle('on', lang === 'ru');
+  const t = I18N[lang] || I18N.en;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n');
+    if (t[k]) el.textContent = t[k];
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    const k = el.getAttribute('data-i18n-placeholder');
+    if (t[k]) el.setAttribute('placeholder', t[k]);
+  });
+}
+document.getElementById('langEn').onclick = () => applyLang('en');
+document.getElementById('langRu').onclick = () => applyLang('ru');
+applyLang(state.lang);
+
+function tokenHeaders(extra = {}) {
+  const t = (document.getElementById('apiToken').value || localStorage.getItem('forkcast_token') || '').trim();
+  if (t) localStorage.setItem('forkcast_token', t);
+  const h = { ...extra };
+  if (t) h['Authorization'] = `Bearer ${t}`;
+  return h;
+}
+async function api(path, opts = {}) {
+  const r = await fetch(path, {
+    ...opts,
+    headers: { ...(opts.headers || {}), ...tokenHeaders(opts.json ? {'Content-Type':'application/json'} : {}) },
+    body: opts.json ? JSON.stringify(opts.json) : opts.body,
+  });
+  const ct = r.headers.get('content-type') || '';
+  if (ct.includes('application/json') || ct.includes('sarif') || path.includes('format=json')) {
+    const body = await r.json().catch(async () => ({ error: await r.text() }));
+    if (!r.ok) throw new Error(body.error || r.statusText);
+    return body;
+  }
+  const text = await r.text();
+  if (!r.ok) throw new Error(text || r.statusText);
+  return text;
 }
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
-async function refresh() {
-  const [status, rank, drift, hist, doctor] = await Promise.all([
-    get('/api/status'), get('/api/rank'), get('/api/drift'), get('/api/history?limit=8'), get('/api/doctor')
-  ]);
-  document.getElementById('subtitle').textContent =
-    `${status.catalog} · ${status.root} · v${status.version}`;
-  document.getElementById('clock').textContent = new Date().toLocaleString();
+function toast(msg, err=false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast on' + (err ? ' err' : '');
+  setTimeout(() => el.classList.remove('on'), 4200);
+}
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === name));
+  document.querySelectorAll('main').forEach(m => m.classList.toggle('on', m.id === 'tab-' + name));
+}
+document.getElementById('tabs').onclick = (e) => {
+  const t = e.target.closest('.tab');
+  if (t) showTab(t.dataset.tab);
+};
+
+function paintMorph(rank) {
+  const m = rank.morph || {};
+  document.getElementById('morphCards').innerHTML = [
+    ['files', m.files], ['loc', m.loc], ['symbols', m.symbols], ['edges', m.edges],
+  ].map(([k,v]) => `<div class="panel" style="padding:0.55rem"><div class="meta">${k}</div><div style="font-size:1.2rem">${esc(v ?? '—')}</div></div>`).join('');
+}
+function paintSpark(hist) {
+  const rows = (hist.history || []).slice().reverse();
+  const scores = rows.map(h => {
+    const f = (h.forks || [])[0];
+    return f && f.score != null ? Number(f.score) : Number(h.spread || 0);
+  });
+  const max = Math.max(1, ...scores);
+  document.getElementById('spark').innerHTML = scores.map(s =>
+    `<span title="${s}" style="height:${Math.max(8, (s/max)*100)}%"></span>`
+  ).join('') || '<span style="height:8%"></span>';
+  document.getElementById('sparkMeta').textContent =
+    rows.length ? `${rows.length} seals · latest leader ${rows[rows.length-1].leader || '—'}` : 'no seals yet';
+}
+function paintRank(rank) {
+  state.rank = rank;
   document.getElementById('leader').textContent = rank.leader || '—';
   document.getElementById('spread').textContent =
-    `spread ${rank.spread} · contested_at ${rank.contested_at} · sha ${rank.morph_sha}`;
+    `spread ${rank.spread} · contested_at ${rank.contested_at} · sha ${rank.morph_sha} · day ${rank.day}`;
   const top = (rank.forks && rank.forks[0] && rank.forks[0].score) || 0;
   document.getElementById('leaderBar').style.width = `${Math.max(0, Math.min(100, top))}%`;
   const eng = document.getElementById('enginePill');
@@ -146,44 +464,294 @@ async function refresh() {
   const c = document.getElementById('contestPill');
   c.textContent = rank.contested ? 'CONTESTED' : 'decisive';
   c.classList.toggle('on', !!rank.contested);
+  document.getElementById('note').textContent = rank.note || '';
+  paintMorph(rank);
 
-  document.getElementById('forkRows').innerHTML = (rank.forks || []).map(f => `
-    <tr>
-      <td><code>${esc(f.id)}</code><div class="claim">${esc(f.claim || '')}</div></td>
+  const sel = document.getElementById('explainFork');
+  const cur = sel.value;
+  sel.innerHTML = (rank.forks || []).map(f => `<option value="${esc(f.id)}">${esc(f.id)}</option>`).join('');
+  if (cur) sel.value = cur;
+
+  document.getElementById('forkRows').innerHTML = (rank.forks || []).map(f => {
+    const ok = f.clauses_ok != null ? `${f.clauses_ok}/${f.clause_count}` : '—';
+    const contribs = (f.contributions || f.evidence || []).slice(0, 8).map(e => {
+      const matched = e.matched != null ? e.matched : e.ok;
+      const detail = e.evidence || e.detail || '';
+      return `<div class="line"><span class="${matched?'ok':'bad'}">${esc(e.rule_id||e.kind)}</span>
+        <div class="mini"><i style="width:${Math.max(4, Math.min(100, Math.abs(Number(e.delta||0))*3))}%"></i></div>
+        <span>${Number(e.delta||0).toFixed(1)}</span></div>
+        <div class="claim">${esc(detail)}</div>`;
+    }).join('');
+    return `<tr class="row-click" data-fork="${esc(f.id)}">
+      <td><details class="fork-detail"><summary><code>${esc(f.id)}</code>
+        <div class="claim">${esc(f.claim||'')}</div>
+        <div class="meta">scope ${(f.scope||['**']).join(', ')}</div></summary>
+        <div class="contrib">${contribs || '<div class="meta">no contributions</div>'}</div>
+      </details></td>
       <td>${Number(f.score).toFixed(1)}</td>
       <td>${Number(f.weighted).toFixed(1)}</td>
+      <td>${ok}</td>
       <td class="status ${esc(f.status)}">${esc(f.status)}</td>
-    </tr>`).join('');
+    </tr>`;
+  }).join('');
+
+  const rm = rank.remote;
+  const t = I18N[state.lang] || I18N.en;
+  document.getElementById('remoteMeta').textContent =
+    rm && rm.ref ? `remote ${rm.ref.slug}@${rm.ref.ref} via ${rm.method}` : t.sourceLocal;
+  const hash = (rank.catalog_provenance || {}).catalog_hash || '—';
+  const hp = document.getElementById('hashPill');
+  hp.textContent = `catalog ${String(hash).slice(0, 10)}`;
+  hp.classList.add('on');
+}
+
+async function refresh() {
+  const [status, rank, drift, hist, doctor, validate, catalog, remotes, accel] = await Promise.all([
+    api('/api/status'),
+    api('/api/rank?explain=1'),
+    api('/api/drift'),
+    api('/api/history?limit=12'),
+    api('/api/doctor'),
+    api('/api/validate'),
+    api('/api/catalog'),
+    api('/api/remotes'),
+    api('/api/accel'),
+  ]);
+  state.status = status;
+  document.getElementById('subtitle').textContent =
+    `${status.catalog} v${status.catalog_version} · ${status.forks} forks · ${status.root} · forkcast ${status.version}`;
+  document.getElementById('clock').textContent = new Date().toLocaleString();
+  const auth = document.getElementById('authPill');
+  auth.textContent = status.auth_required ? 'auth required' : 'auth off';
+  auth.classList.toggle('on', !status.auth_required);
+  paintRank(rank);
+  paintSpark(hist);
 
   if (drift.error) {
     document.getElementById('driftBox').textContent = drift.error;
+    document.getElementById('driftRows').innerHTML = '';
   } else {
     document.getElementById('driftBox').innerHTML =
       `leader ${esc(drift.previous_leader)} → <strong>${esc(drift.leader)}</strong>` +
       (drift.leader_changed ? ' <span class="expired">(CHANGED)</span>' : '') +
-      `<br>tree ${drift.tree_changed ? 'changed' : 'same'}`;
+      `<br>max|Δ| ${esc(drift.max_abs_delta)} · tree ${drift.tree_changed ? 'changed' : 'same'}`;
+    document.getElementById('driftRows').innerHTML = (drift.forks || []).map(r => {
+      const d = r.delta == null ? '—' : ((r.delta>=0?'+':'') + Number(r.delta).toFixed(1));
+      return `<tr><td>${esc(r.id)}</td><td>${r.previous==null?'—':Number(r.previous).toFixed(1)}</td>
+        <td>${r.score==null?'—':Number(r.score).toFixed(1)}</td><td>${d}</td></tr>`;
+    }).join('');
   }
 
   document.getElementById('histRows').innerHTML = (hist.history || []).map(h => `
-    <tr>
-      <td>${esc(h.day)}</td>
-      <td>${esc(h.leader)}</td>
-      <td>${Number(h.spread || 0).toFixed(1)}</td>
-      <td class="${h.seal_ok ? 'emerging' : 'expired'}">${h.seal_ok ? 'OK' : 'BAD'}</td>
+    <tr class="row-click" data-since="${esc(h.seal||h.file)}">
+      <td>${esc(h.day)}</td><td>${esc(h.leader)}</td>
+      <td>${Number(h.spread||0).toFixed(1)}</td>
+      <td class="${h.seal_ok?'emerging':'expired'}">${h.seal_ok?'OK':'BAD'} ${esc(h.seal||'')}</td>
     </tr>`).join('') || '<tr><td colspan="4">no seals yet</td></tr>';
 
+  document.getElementById('tipsBox').innerHTML =
+    (doctor.tips || []).slice(0, 6).map(t => `<li>${esc(t)}</li>`).join('') || '<li>no tips</li>';
   document.getElementById('doctorBox').textContent = JSON.stringify(doctor, null, 2);
-  document.getElementById('note').textContent = rank.note || '';
+  document.getElementById('accelBox').textContent = JSON.stringify({accel, endpoints: status.endpoints}, null, 2);
+
+  const valPill = document.getElementById('valPill');
+  valPill.textContent = validate.ok ? 'OK' : 'FAIL';
+  valPill.classList.toggle('on', !!validate.ok);
+  document.getElementById('valBox').textContent = JSON.stringify(validate, null, 2);
+  document.getElementById('catMeta').textContent =
+    `${catalog.name} · path ${catalog.path} · settings ${JSON.stringify(catalog.settings||{})}`;
+  document.getElementById('catRows').innerHTML = (catalog.forks || []).map(f => `
+    <tr><td><code>${esc(f.id)}</code></td><td>${esc(f.weight)}</td><td>${esc(f.horizon||'—')}</td>
+    <td>${esc((f.scope||[]).join(', ')||'**')}</td><td class="claim">${esc(f.claim||'')}</td></tr>`).join('');
+
+  document.getElementById('remoteRows').innerHTML = (remotes.remotes || []).map(r => `
+    <tr><td>${esc(r.slug)}</td><td>${esc(r.ref)}</td><td>${esc(r.fetched_at||'—')}</td>
+    <td><button type="button" data-rerank="${esc(r.slug)}" data-ref="${esc(r.ref)}">rank</button></td></tr>`
+  ).join('') || '<tr><td colspan="4">no cached remotes</td></tr>';
 }
-document.getElementById('btnRefresh').onclick = () => refresh().catch(e => alert(e));
+
+document.getElementById('btnRefresh').onclick = () => refresh().then(() => toast('refreshed')).catch(e => toast(String(e), true));
 document.getElementById('btnRank').onclick = async () => {
-  await fetch('/api/rank', { method: 'POST' });
-  await refresh();
+  try {
+    await api('/api/rank', { method: 'POST' });
+    await refresh();
+    toast('sealed');
+  } catch (e) { toast(String(e), true); }
 };
-refresh().catch(e => {
+document.getElementById('btnBrief').onclick = async () => {
+  try {
+    const b = await api('/api/export?format=brief');
+    const box = document.getElementById('briefBox');
+    box.classList.remove('hidden');
+    box.textContent = b.text || JSON.stringify(b, null, 2);
+    toast('brief');
+  } catch (e) { toast(String(e), true); }
+};
+document.getElementById('btnDet').onclick = async () => {
+  try {
+    const d = await api('/api/determinism');
+    const p = document.getElementById('detPill');
+    p.textContent = d.ok ? 'determinism OK' : 'determinism FAIL';
+    p.classList.toggle('on', !!d.ok);
+    toast(p.textContent, !d.ok);
+  } catch (e) { toast(String(e), true); }
+};
+document.getElementById('btnParity').onclick = async () => {
+  try {
+    const d = await api('/api/parity');
+    const p = document.getElementById('parPill');
+    p.textContent = d.skipped ? 'parity skip' : (d.ok ? 'parity OK' : 'parity FAIL');
+    p.classList.toggle('on', !!d.ok);
+    toast(p.textContent, !d.ok && !d.skipped);
+  } catch (e) { toast(String(e), true); }
+};
+async function downloadExport(fmt, filename) {
+  const t = (document.getElementById('apiToken').value || localStorage.getItem('forkcast_token') || '').trim();
+  const url = `/api/export?format=${fmt}` + (t ? `&token=${encodeURIComponent(t)}` : '');
+  if (fmt === 'json') {
+    const data = await api(url);
+    const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+    return;
+  }
+  const r = await fetch(url, { headers: tokenHeaders() });
+  const text = await r.text();
+  if (!r.ok) throw new Error(text);
+  const blob = new Blob([text], {type: 'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+}
+document.getElementById('btnExportJson').onclick = () => downloadExport('json', 'forkcast-rank.json').catch(e => toast(String(e), true));
+document.getElementById('btnExportMd').onclick = () => downloadExport('md', 'forkcast-rank.md').catch(e => toast(String(e), true));
+document.getElementById('btnExportSarif').onclick = () => downloadExport('sarif', 'forkcast-rank.sarif').catch(e => toast(String(e), true));
+
+document.getElementById('btnExplain').onclick = async () => {
+  try {
+    const id = document.getElementById('explainFork').value;
+    const data = await api('/api/fork?id=' + encodeURIComponent(id));
+    const f = data.fork;
+    document.getElementById('explainJson').textContent = JSON.stringify(f, null, 2);
+    document.getElementById('explainBody').innerHTML = (f.contributions || []).map(e => `
+      <div class="line"><span class="${e.matched?'ok':'bad'}">${esc(e.rule_id)}</span>
+        <div class="mini"><i style="width:${Math.max(4, Math.min(100, Math.abs(Number(e.delta||0))*3))}%"></i></div>
+        <span>${Number(e.delta||0).toFixed(1)}</span></div>
+      <div class="claim">${esc(e.evidence||'')}</div>`).join('') || 'no contributions';
+  } catch (e) { toast(String(e), true); }
+};
+
+document.getElementById('btnRemote').onclick = async () => {
+  try {
+    const repo = document.getElementById('ghRepo').value.trim();
+    if (!repo) throw new Error('Enter owner/repo');
+    const ref = document.getElementById('ghRef').value.trim();
+    document.getElementById('ghInfo').textContent = 'fetching…';
+    const body = await api('/api/remote', {
+      method: 'POST', json: {
+        repo, ref: ref || undefined,
+        refresh: true,
+        seal: document.getElementById('ghSeal').checked,
+      },
+    });
+    paintRank(body);
+    document.getElementById('ghLeader').textContent = body.leader || '—';
+    document.getElementById('ghInfo').textContent =
+      `${body.remote.ref.slug}@${body.remote.ref.ref} via ${body.remote.method} · ${body.morph.files} files`;
+    document.getElementById('ghForkRows').innerHTML = (body.forks||[]).map(f =>
+      `<tr><td>${esc(f.id)}</td><td>${Number(f.score).toFixed(1)}</td>
+       <td class="status ${esc(f.status)}">${esc(f.status)}</td></tr>`).join('');
+    toast('remote ranked');
+    showTab('rank');
+  } catch (e) { toast(String(e), true); }
+};
+document.getElementById('btnRemoteInfo').onclick = async () => {
+  try {
+    const repo = document.getElementById('ghRepo').value.trim();
+    const info = await api('/api/remote/info?repo=' + encodeURIComponent(repo));
+    document.getElementById('ghInfo').textContent = JSON.stringify(info);
+  } catch (e) { toast(String(e), true); }
+};
+document.getElementById('btnRemotes').onclick = () => refresh().catch(e => toast(String(e), true));
+document.getElementById('remoteRows').onclick = async (e) => {
+  const b = e.target.closest('[data-rerank]');
+  if (!b) return;
+  document.getElementById('ghRepo').value = b.dataset.rerank;
+  document.getElementById('ghRef').value = b.dataset.ref || '';
+  document.getElementById('btnRemote').click();
+};
+
+document.getElementById('btnCompare').onclick = async () => {
+  try {
+    const left = document.getElementById('cmpLeft').value.trim();
+    const right = document.getElementById('cmpRight').value.trim();
+    if (!right) throw new Error('right owner/repo required');
+    document.getElementById('cmpMeta').textContent = 'comparing…';
+    const body = await api('/api/compare', {
+      method: 'POST',
+      json: {
+        left: left || undefined,
+        right,
+        ref: document.getElementById('cmpRef').value.trim() || undefined,
+        refresh: false,
+      },
+    });
+    document.getElementById('cmpMeta').textContent =
+      `${body.left.label} leader=${body.left.leader} vs ${body.right.label} leader=${body.right.leader}` +
+      (body.leader_same ? ' (same leader)' : ' (leaders differ)');
+    document.getElementById('cmpRows').innerHTML = (body.forks || []).map(r => `
+      <tr><td>${esc(r.id)}<div class="claim">${esc(r.claim)}</div></td>
+        <td>${r.left_score==null?'—':Number(r.left_score).toFixed(1)}</td>
+        <td>${r.right_score==null?'—':Number(r.right_score).toFixed(1)}</td>
+        <td>${r.delta==null?'—':((r.delta>=0?'+':'')+Number(r.delta).toFixed(1))}</td>
+        <td>${esc(r.prefer||'—')}</td></tr>`).join('');
+    toast('compare done');
+  } catch (e) { toast(String(e), true); }
+};
+
+document.getElementById('btnDrift').onclick = async () => {
+  try {
+    const since = document.getElementById('driftSince').value.trim();
+    const fail = document.getElementById('driftFailOn').value.trim();
+    let path = '/api/drift?';
+    if (since) path += 'since=' + encodeURIComponent(since) + '&';
+    if (fail) path += 'fail_on=' + encodeURIComponent(fail);
+    const drift = await api(path);
+    let gate = '';
+    if (drift.gate_ok === false) gate = ` · GATE FAIL (${drift.gate_reason})`;
+    if (drift.gate_ok === true) gate = ' · gate ok';
+    document.getElementById('driftBox').innerHTML =
+      `leader ${esc(drift.previous_leader)} → <strong>${esc(drift.leader)}</strong>` +
+      ` · max|Δ| ${esc(drift.max_abs_delta)}${gate}`;
+    document.getElementById('driftRows').innerHTML = (drift.forks || []).map(r => {
+      const d = r.delta == null ? '—' : ((r.delta>=0?'+':'') + Number(r.delta).toFixed(1));
+      return `<tr><td>${esc(r.id)}</td><td>${r.previous==null?'—':Number(r.previous).toFixed(1)}</td>
+        <td>${r.score==null?'—':Number(r.score).toFixed(1)}</td><td>${d}</td></tr>`;
+    }).join('');
+    toast(drift.gate_ok === false ? 'drift gate failed' : 'drift checked', drift.gate_ok === false);
+  } catch (e) { toast(String(e), true); }
+};
+document.getElementById('histRows').onclick = (e) => {
+  const tr = e.target.closest('[data-since]');
+  if (!tr) return;
+  document.getElementById('driftSince').value = tr.dataset.since;
+  showTab('drift');
+};
+document.getElementById('btnValidate').onclick = () => refresh().then(() => toast('validated')).catch(e => toast(String(e), true));
+
+function armTimer() {
+  if (state.timer) clearInterval(state.timer);
+  if (document.getElementById('autoRefresh').checked) {
+    state.timer = setInterval(() => refresh().catch(() => {}), 15000);
+  }
+}
+document.getElementById('autoRefresh').onchange = armTimer;
+const saved = localStorage.getItem('forkcast_token');
+if (saved) document.getElementById('apiToken').value = saved;
+
+refresh().then(armTimer).catch(e => {
   document.getElementById('subtitle').textContent = String(e);
+  toast(String(e), true);
 });
-setInterval(() => refresh().catch(() => {}), 15000);
 </script>
 </body>
 </html>

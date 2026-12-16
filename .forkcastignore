@@ -1,0 +1,11 @@
+# Exclude noise from morphometry (gitignore-ish globs).
+.forkcast/remotes/**
+*.egg-info/**
+dist/**
+build/**
+native/target/**
+tests/fixtures/**
+__pycache__/**
+.venv/**
+venv/**
+node_modules/**

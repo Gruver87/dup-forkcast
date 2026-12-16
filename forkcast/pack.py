@@ -5,8 +5,14 @@ import os
 import zipfile
 from typing import List, Optional
 
+from .brief import pr_comment
+from .engine import run_score
+from .report import as_json
+from .seal import seal_payload
 
-def pack_bundle(root: str, out: str, catalog: Optional[str] = None) -> str:
+
+def pack_bundle(root: str, out: str, catalog: Optional[str] = None,
+                *, pr_md: bool = False) -> str:
     root = os.path.abspath(root)
     if not os.path.isabs(out):
         out = os.path.join(root, out)
@@ -17,6 +23,7 @@ def pack_bundle(root: str, out: str, catalog: Optional[str] = None) -> str:
         "forks.forkcast",
         "catalog.forkcast",
         "forkcast.forkcast",
+        ".forkcastignore",
         "README.md",
         "CHANGELOG.md",
         "pyproject.toml",
@@ -50,6 +57,15 @@ def pack_bundle(root: str, out: str, catalog: Optional[str] = None) -> str:
                         arc = os.path.relpath(full, root)
                         zf.write(full, arc.replace("\\", "/"))
                         names.append(arc)
+        if pr_md:
+            result = run_score(root, catalog=catalog, explain=True)
+            md = pr_comment(result)
+            zf.writestr("PR_COMMENT.md", md)
+            names.append("PR_COMMENT.md")
+            zf.writestr("brief.json", as_json({"leader": result.get("leader"),
+                                               "spread": result.get("spread"),
+                                               "catalog_hash": (result.get("catalog_provenance") or {}).get("catalog_hash")}) + "\n")
+            names.append("brief.json")
         manifest = "forkcast-pack\n" + "\n".join(sorted(set(names))) + "\n"
         zf.writestr("MANIFEST.txt", manifest)
     return out

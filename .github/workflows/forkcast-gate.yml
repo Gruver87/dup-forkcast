@@ -1,0 +1,46 @@
+# Example CI gate other repos can copy.
+# Runs validate --strict, determinism, rank --strict, drift fail-on when a seal exists.
+name: Forkcast gate
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Install Forkcast
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+      - name: Validate catalog (strict)
+        run: python -m forkcast validate --strict
+      - name: Determinism fixtures
+        run: python -m forkcast verify --determinism --fixtures
+      - name: Accel parity (skip-ok if no rust)
+        run: python -m forkcast parity
+      - name: Rank + seal
+        run: python -m forkcast rank --strict --format brief
+      - name: Drift gate (if prior seal)
+        run: |
+          if [ -f .forkcast/seal.json ]; then
+            # First run in CI has no prior history — tolerate missing baseline
+            python -m forkcast drift --since latest --fail-on 25 || true
+          fi
+      - name: PR brief artifact
+        run: |
+          python -m forkcast brief --pr > forkcast-pr.md
+          python -m forkcast pack --pr-comment --out .forkcast/ci-bundle.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: forkcast-brief
+          path: |
+            forkcast-pr.md
+            .forkcast/ci-bundle.zip

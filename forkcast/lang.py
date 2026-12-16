@@ -100,6 +100,17 @@ class CountRule:
     count: int
 
 
+KNOWN_FORK_KEYS = frozenset({
+    "horizon", "weight", "claim", "owner", "scope",
+    "require_present", "require_absent", "prefer_path",
+    "forbid_edge", "require_edge", "prefer_symbol", "avoid_symbol",
+    "text_absent", "text_present", "min_matches", "max_matches",
+    "realize_at",
+})
+
+CATALOG_VERSION_CURRENT = 1
+
+
 @dataclass
 class Fork:
     id: str
@@ -108,6 +119,7 @@ class Fork:
     weight: float = 1.0
     claim: str = ""
     owner: str = ""
+    scope: List[str] = field(default_factory=list)  # empty / ** = whole tree
     require_present: List[str] = field(default_factory=list)
     require_absent: List[str] = field(default_factory=list)
     prefer_path: List[str] = field(default_factory=list)
@@ -124,7 +136,7 @@ class Fork:
     def to_dict(self) -> Dict[str, Any]:
         return {
             "id": self.id, "horizon": self.horizon, "weight": self.weight,
-            "claim": self.claim, "owner": self.owner,
+            "claim": self.claim, "owner": self.owner, "scope": list(self.scope),
             "require_present": self.require_present,
             "require_absent": self.require_absent,
             "prefer_path": self.prefer_path,
@@ -144,9 +156,11 @@ class Fork:
 class Catalog:
     name: str = "unnamed"
     path: str = "<forkcast>"
+    catalog_version: int = CATALOG_VERSION_CURRENT
     forks: List[Fork] = field(default_factory=list)
     settings: Dict[str, Any] = field(default_factory=dict)
     sources: List[str] = field(default_factory=list)
+    warnings: List[str] = field(default_factory=list)
 
     def fork(self, fid: str) -> Optional[Fork]:
         for f in self.forks:
@@ -160,6 +174,8 @@ class Catalog:
     def merge(self, other: "Catalog") -> None:
         if other.name and (not self.name or self.name == "unnamed"):
             self.name = other.name
+        if other.catalog_version:
+            self.catalog_version = max(self.catalog_version, other.catalog_version)
         for key, val in other.settings.items():
             self.settings[key] = val
         seen = {f.id for f in self.forks}
@@ -169,6 +185,7 @@ class Catalog:
             self.forks.append(f)
             seen.add(f.id)
         self.sources.extend(other.sources or ([other.path] if other.path else []))
+        self.warnings.extend(other.warnings)
 
 
 class _Parser:
@@ -328,11 +345,31 @@ def parse(src: str, path: str = "<forkcast>") -> Catalog:
             raise parser.error(f"expected statement, got {tok.value!r}", tok)
         if tok.value == "catalog":
             cat.name = parser.name()
+        elif tok.value == "catalog_version":
+            if parser.accept("punct", ":") or parser.accept("punct", "="):
+                pass
+            ver = parser.value()
+            if isinstance(ver, float) and ver.is_integer():
+                ver = int(ver)
+            if not isinstance(ver, int) or ver < 1:
+                raise ForkError("catalog_version must be a positive integer", tok.line, path)
+            if ver > CATALOG_VERSION_CURRENT:
+                cat.warnings.append(
+                    f"{path}:{tok.line}: catalog_version {ver} newer than parser "
+                    f"{CATALOG_VERSION_CURRENT} — unknown features may be ignored"
+                )
+            cat.catalog_version = ver
         elif tok.value == "setting":
             key = parser.name()
             if not parser.accept("punct", "="):
                 pass
             cat.settings[key] = parser.value()
+            if key == "catalog_version":
+                ver = cat.settings[key]
+                if isinstance(ver, float) and float(ver).is_integer():
+                    ver = int(ver)
+                if isinstance(ver, int) and ver >= 1:
+                    cat.catalog_version = ver
         elif tok.value == "fork":
             fid = parser.name()
             if fid in seen:
@@ -347,6 +384,7 @@ def parse(src: str, path: str = "<forkcast>") -> Catalog:
             maxs = [_count_rule(e, "max_matches") for e in _as_rule_list(opts.pop("max_matches", []))]
             weight = opts.pop("weight", 1.0)
             realize = opts.pop("realize_at", 80)
+            scope = _as_str_list(opts.pop("scope", []))
             fork = Fork(
                 id=fid,
                 line=tok.line,
@@ -354,6 +392,7 @@ def parse(src: str, path: str = "<forkcast>") -> Catalog:
                 weight=float(weight),
                 claim=str(opts.pop("claim", "")),
                 owner=str(opts.pop("owner", "")),
+                scope=scope,
                 require_present=_as_str_list(opts.pop("require_present", [])),
                 require_absent=_as_str_list(opts.pop("require_absent", [])),
                 prefer_path=_as_str_list(opts.pop("prefer_path", [])),
@@ -415,3 +454,89 @@ def load_catalog(root: str, catalog: Optional[str] = None) -> Tuple[Catalog, str
         if os.path.isfile(path):
             return load(path), path
     raise ForkError("no catalog found — run `forkcast init`")
+
+
+def validate_catalog(cat: Catalog, *, strict: bool = False) -> Dict[str, Any]:
+    """Type-check + semantic warnings. strict=True promotes warnings to errors."""
+    errors: List[str] = []
+    warnings: List[str] = list(cat.warnings)
+    codes: List[str] = []
+    if cat.catalog_version > CATALOG_VERSION_CURRENT:
+        warnings.append(
+            f"catalog_version {cat.catalog_version} > parser {CATALOG_VERSION_CURRENT}"
+        )
+        codes.append("W_CATALOG_VERSION_NEWER")
+    if not cat.forks:
+        errors.append("catalog has no forks")
+        codes.append("E_NO_FORKS")
+    seen_ids = set()
+    for fork in cat.forks:
+        if not fork.id:
+            errors.append("fork with empty id")
+            codes.append("E_EMPTY_ID")
+        elif fork.id in seen_ids:
+            errors.append(f"duplicate fork id '{fork.id}'")
+            codes.append("E_DUP_FORK")
+        seen_ids.add(fork.id)
+        if fork.weight < 0:
+            errors.append(f"fork '{fork.id}': weight must be >= 0")
+            codes.append("E_WEIGHT")
+        if fork.weight == 0:
+            warnings.append(f"fork '{fork.id}': zero weight (never ranks)")
+            codes.append("W_ZERO_WEIGHT")
+        if fork.realize_at < 0 or fork.realize_at > 100:
+            errors.append(f"fork '{fork.id}': realize_at must be 0..100")
+            codes.append("E_REALIZE")
+        if fork.horizon:
+            if not re.match(r"^\d{4}-\d{2}-\d{2}$", fork.horizon):
+                errors.append(f"fork '{fork.id}': horizon must be YYYY-MM-DD")
+                codes.append("E_HORIZON")
+        clause_n = (
+            len(fork.require_present) + len(fork.require_absent) + len(fork.prefer_path)
+            + len(fork.forbid_edge) + len(fork.require_edge)
+            + len(fork.prefer_symbol) + len(fork.avoid_symbol)
+            + len(fork.text_absent) + len(fork.text_present)
+            + len(fork.min_matches) + len(fork.max_matches)
+        )
+        if clause_n == 0:
+            warnings.append(f"fork '{fork.id}': no scorable clauses")
+            codes.append("W_EMPTY_CLAUSES")
+        if not fork.claim:
+            warnings.append(f"fork '{fork.id}': missing claim")
+            codes.append("W_NO_CLAIM")
+        for rule in fork.text_absent + fork.text_present:
+            try:
+                re.compile(rule.pattern)
+            except re.error as exc:
+                errors.append(f"fork '{fork.id}': bad regex {rule.pattern!r}: {exc}")
+                codes.append("E_REGEX")
+        for edge in fork.forbid_edge + fork.require_edge:
+            if not edge.frm or not edge.to:
+                errors.append(f"fork '{fork.id}': edge needs non-empty from/to")
+                codes.append("E_EDGE")
+    # overlapping scopes among forks (soft)
+    scoped = [(f.id, tuple(f.scope or ["**"])) for f in cat.forks if f.scope]
+    if len(scoped) >= 2:
+        for i, (a, sa) in enumerate(scoped):
+            for b, sb in scoped[i + 1:]:
+                if sa == sb:
+                    warnings.append(
+                        f"forks '{a}' and '{b}' share identical scope {list(sa)} "
+                        "(attribution may look ambiguous)"
+                    )
+                    codes.append("W_SCOPE_OVERLAP")
+    if strict and warnings:
+        errors.extend(f"[strict] {w}" for w in warnings)
+    return {
+        "ok": not errors,
+        "catalog": cat.name,
+        "catalog_version": cat.catalog_version,
+        "parser_version": CATALOG_VERSION_CURRENT,
+        "forks": len(cat.forks),
+        "errors": errors,
+        "warnings": warnings,
+        "codes": sorted(set(codes)),
+        "sources": list(cat.sources),
+        "strict": strict,
+        "note": "Validate checks catalog shape/semantics — not audit PASS.",
+    }
