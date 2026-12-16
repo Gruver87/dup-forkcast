@@ -138,7 +138,7 @@ jobs:
             ## CI one-liner
 
             ```yaml
-            - uses: Gruver87/dup-forkcast@v0.4.2
+            - uses: Gruver87/dup-forkcast@v0.4.3
               with:
                 comment-pr: true
             ```

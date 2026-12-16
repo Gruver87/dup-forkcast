@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "forkcast-native"
-version = "0.4.2"
+version = "0.4.3"
 description = "Rust accelerator for Forkcast morphometry"
 requires-python = ">=3.10"
 license = "MIT"

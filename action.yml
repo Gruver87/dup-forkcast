@@ -153,12 +153,16 @@ runs:
           echo "drift hard-fail disabled"
           exit 0
         fi
-        if [ ! -f .forkcast/seal.json ]; then
-          echo "no seal yet — skip drift"
+        HIST=".forkcast/history"
+        # Need ≥2 archived seals: newest is the seal we just wrote; gate vs previous.
+        mapfile -t SEALS < <(ls -1t "$HIST"/*.json 2>/dev/null || true)
+        if [ "${#SEALS[@]}" -lt 2 ]; then
+          echo "drift: seeding baseline (${#SEALS[@]} history seal(s)) — skip hard gate once"
           exit 0
         fi
-        # History may be empty on first CI seal; tolerate missing baseline.
-        python -m forkcast drift --since latest --fail-on "$FAIL_ON" || true
+        PREV="${SEALS[1]}"
+        echo "drift against previous history seal: $PREV"
+        python -m forkcast drift --since "$PREV" --fail-on "$FAIL_ON"
 
     - name: Upload brief artifact
       uses: actions/upload-artifact@v4

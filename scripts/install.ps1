@@ -60,19 +60,23 @@ if (-not $installed) {
 }
 
 if ($WithNative) {
-  Write-Host "Building optional Rust accelerator (needs Rust toolchain)…"
-  $tmpdir = Join-Path $env:TEMP ("forkcast-src-" + [guid]::NewGuid().ToString("n"))
-  git clone --depth 1 "https://github.com/$Repo.git" $tmpdir
-  Push-Location (Join-Path $tmpdir "native")
-  try {
-    & $Python -m pip install -U maturin -q
-    maturin build --release
-    $wheel = Get-ChildItem -Recurse -Filter "forkcast_native-*.whl" |
-      Sort-Object LastWriteTime -Descending | Select-Object -First 1
-    if ($wheel) { & $Python -m pip install --force-reinstall $wheel.FullName }
-  } finally {
-    Pop-Location
-    Remove-Item -Recurse -Force $tmpdir -ErrorAction SilentlyContinue
+  Write-Host "Optional Rust accel…"
+  & $Python -m pip install --upgrade "forkcast-native" 2>$null
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host "PyPI miss for forkcast-native — building from source (needs Rust)…"
+    $tmpdir = Join-Path $env:TEMP ("forkcast-src-" + [guid]::NewGuid().ToString("n"))
+    git clone --depth 1 "https://github.com/$Repo.git" $tmpdir
+    Push-Location (Join-Path $tmpdir "native")
+    try {
+      & $Python -m pip install -U maturin -q
+      maturin build --release
+      $wheel = Get-ChildItem -Recurse -Filter "forkcast_native-*.whl" |
+        Sort-Object LastWriteTime -Descending | Select-Object -First 1
+      if ($wheel) { & $Python -m pip install --force-reinstall $wheel.FullName }
+    } finally {
+      Pop-Location
+      Remove-Item -Recurse -Force $tmpdir -ErrorAction SilentlyContinue
+    }
   }
 }
 

@@ -1,7 +1,6 @@
-"""Composite action + reusable workflow surface for 0.4.2."""
+"""Composite action + reusable workflow surface for 0.4.3."""
 from __future__ import annotations
 
-import os
 import unittest
 from pathlib import Path
 
@@ -17,11 +16,15 @@ class ActionSurfaceTests(unittest.TestCase):
         self.assertIn("forkcast-pr.md", text)
         self.assertIn("forkcast-gate-bot", text)
         self.assertIn("install-from", text)
+        self.assertIn("seeding baseline", text)
+        drift = text.split("Drift gate", 1)[1].split("Upload brief", 1)[0]
+        self.assertIn("fail-on", drift)
+        self.assertNotIn("|| true", drift)
 
     def test_reusable_and_gate(self) -> None:
         reusable = (ROOT / ".github/workflows/reusable-gate.yml").read_text(encoding="utf-8")
         self.assertIn("workflow_call", reusable)
-        self.assertIn("Gruver87/dup-forkcast@v0.4.2", reusable)
+        self.assertIn("Gruver87/dup-forkcast@v0.4.3", reusable)
         gate = (ROOT / ".github/workflows/forkcast-gate.yml").read_text(encoding="utf-8")
         self.assertIn("uses: ./", gate)
         self.assertIn("install-from: path", gate)
@@ -31,9 +34,11 @@ class ActionSurfaceTests(unittest.TestCase):
         self.assertIn("pypa/gh-action-pypi-publish", text)
         self.assertIn("id-token: write", text)
         self.assertIn("workflow_dispatch", text)
-        # No tag auto-upload until Trusted Publisher exists.
-        self.assertNotIn("tags:", text.split("on:")[1].split("jobs:")[0])
+        self.assertIn("tags:", text.split("on:")[1].split("jobs:")[0])
         self.assertTrue((ROOT / "docs/PYPI.md").is_file())
+        native = (ROOT / ".github/workflows/publish-native-pypi.yml").read_text(encoding="utf-8")
+        self.assertIn("forkcast-native", native)
+        self.assertNotIn("macos-latest", native)
 
     def test_release_native_matrix(self) -> None:
         text = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
@@ -53,7 +58,7 @@ class ActionSurfaceTests(unittest.TestCase):
     def test_readme_action_and_pypi(self) -> None:
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("pip install dup-forkcast", readme)
-        self.assertIn("uses: Gruver87/dup-forkcast@v0.4.2", readme)
+        self.assertIn("uses: Gruver87/dup-forkcast@v0.4.3", readme)
 
 
 if __name__ == "__main__":

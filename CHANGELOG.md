@@ -1,13 +1,21 @@
 # Changelog
 
+## 0.4.3 — 2026-12-17
+
+Close-out cut:
+
+- PyPI auto-upload on `v*.*.*` tags for `dup-forkcast`
+- `publish-native-pypi.yml` → optional `forkcast-native` on PyPI (win/linux)
+- Gate drift: hard fail vs previous history seal (seed skip only if fewer than 2 seals)
+- Profile card slot + install line on Gruver87 README
+
 ## 0.4.2 — 2026-12-16
 
 Optional ship cut from the post-0.4.1 backlog:
 
 - Composite Action `uses: Gruver87/dup-forkcast@v0.4.2` + reusable workflow
   `.github/workflows/reusable-gate.yml` (PR brief comment upsert)
-- PyPI OIDC workflow + `docs/PYPI.md` (manual Run workflow until Trusted Publisher;
-  tag auto-upload disabled — account not registered yet)
+- PyPI OIDC + `docs/PYPI.md` (Trusted Publisher; later enabled auto on tag in 0.4.3)
 - Native wheels: ubuntu / windows × CPython 3.11–3.13 (no macOS)
 - Dashboard: full EN/RU labels on all tabs; short root path in subtitle
 - Install docs prefer PyPI; CI one-liner documented in README / release notes

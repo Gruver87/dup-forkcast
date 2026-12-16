@@ -20,6 +20,7 @@ Optional Rust accelerator speeds tree walk / glob / text search; pure Python alw
 
 ```bash
 pip install dup-forkcast
+pip install forkcast-native   # optional Rust accel (win/linux)
 forkcast --version
 ```
 
@@ -61,7 +62,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: Gruver87/dup-forkcast@v0.4.2
+      - uses: Gruver87/dup-forkcast@v0.4.3
         with:
           comment-pr: true
 ```
@@ -71,7 +72,7 @@ Or call the reusable workflow:
 ```yaml
 jobs:
   forkcast:
-    uses: Gruver87/dup-forkcast/.github/workflows/reusable-gate.yml@v0.4.2
+    uses: Gruver87/dup-forkcast/.github/workflows/reusable-gate.yml@v0.4.3
     permissions:
       contents: read
       pull-requests: write

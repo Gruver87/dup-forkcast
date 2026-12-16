@@ -1,0 +1,94 @@
+# Publish forkcast-native wheels (Windows + Linux, CPython 3.11–3.13) to PyPI.
+# Requires Trusted Publisher for project name `forkcast-native` → this workflow + env `pypi`.
+name: Publish forkcast-native (PyPI)
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Upload native wheels to PyPI"
+        type: boolean
+        required: true
+        default: true
+      tag:
+        description: "Checkout tag (empty = current ref)"
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-native-pypi-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-wheels:
+    name: native (${{ matrix.os }} / py${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build
+        run: |
+          python -m pip install -U pip maturin
+          cd native
+          maturin build --release
+      - name: Collect (POSIX)
+        if: runner.os != 'Windows'
+        run: |
+          mkdir -p native-out
+          cp native/target/wheels/forkcast_native-*.whl native-out/
+      - name: Collect (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force native-out | Out-Null
+          Get-ChildItem native\target\wheels\forkcast_native-*.whl | ForEach-Object {
+            Copy-Item $_.FullName native-out\ -Force
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.os }}-py${{ matrix.python }}
+          path: native-out/*
+
+  publish-native:
+    name: Publish forkcast-native to PyPI
+    needs: native-wheels
+    if: >
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
+      || (github.event_name == 'workflow_dispatch' && inputs.publish == true)
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/forkcast-native
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Stage wheels
+        run: |
+          mkdir -p dist
+          find artifacts -name 'forkcast_native-*.whl' -exec cp {} dist/ \;
+          ls -la dist
+          test "$(ls dist/forkcast_native-*.whl | wc -l)" -ge 6
+      - name: Publish
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/

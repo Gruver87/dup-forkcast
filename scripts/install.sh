@@ -91,19 +91,22 @@ if [[ "$installed" -eq 0 ]]; then
 fi
 
 if [[ "$WITH_NATIVE" -eq 1 ]]; then
-  echo "Building optional Rust accelerator (needs Rust + maturin)…"
-  src="$(mktemp -d)"
-  git clone --depth 1 "https://github.com/${REPO}.git" "$src"
-  (
-    cd "$src/native"
-    "$PYTHON" -m pip install -U maturin -q
-    maturin build --release
-    wheel="$(find . -name 'forkcast_native-*.whl' | head -n 1)"
-    if [[ -n "$wheel" ]]; then
-      "$PYTHON" -m pip install --force-reinstall "$wheel"
-    fi
-  )
-  rm -rf "$src"
+  echo "Optional Rust accel…"
+  if ! "$PYTHON" -m pip install --upgrade "forkcast-native"; then
+    echo "PyPI miss for forkcast-native — building from source (needs Rust + maturin)…"
+    src="$(mktemp -d)"
+    git clone --depth 1 "https://github.com/${REPO}.git" "$src"
+    (
+      cd "$src/native"
+      "$PYTHON" -m pip install -U maturin -q
+      maturin build --release
+      wheel="$(find . -name 'forkcast_native-*.whl' | head -n 1)"
+      if [[ -n "$wheel" ]]; then
+        "$PYTHON" -m pip install --force-reinstall "$wheel"
+      fi
+    )
+    rm -rf "$src"
+  fi
 fi
 
 "$PYTHON" -m forkcast --version

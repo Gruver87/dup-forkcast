@@ -1,18 +1,19 @@
-# Manual only until PyPI account + Trusted Publisher exist.
-# After registration (see docs/PYPI.md): Actions → Publish to PyPI → Run workflow
-# (optionally with publish=true). Do not re-enable tag auto-upload without publisher.
+# Auto-publish dup-forkcast on version tags. Manual dispatch still available.
 name: Publish to PyPI (OIDC)
 
 on:
+  push:
+    tags:
+      - "v*.*.*"
   workflow_dispatch:
     inputs:
       publish:
-        description: "Upload to PyPI (requires Trusted Publisher). false = build+check only"
+        description: "Upload to PyPI (false = build+check only)"
         type: boolean
         required: true
-        default: false
+        default: true
       tag:
-        description: "Checkout this tag (empty = current default branch)"
+        description: "Checkout this tag (empty = current ref)"
         type: string
         required: false
         default: ""
@@ -36,10 +37,14 @@ jobs:
           python-version: "3.13"
       - name: Install build tools
         run: python -m pip install --upgrade pip build twine
-      - name: Verify version alignment
+      - name: Verify version ↔ tag
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
         run: |
           python - <<'PY'
-          import re, sys, tomllib
+          import os, re, sys, tomllib
           from pathlib import Path
 
           ver = str(tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["version"])
@@ -51,10 +56,19 @@ jobs:
               errors.append(f"__init__.py ({init_ver}) != pyproject ({ver})")
           if f"## {ver} " not in Path("CHANGELOG.md").read_text(encoding="utf-8"):
               errors.append(f"CHANGELOG missing ## {ver}")
+          event = os.environ.get("EVENT_NAME", "")
+          if event == "push":
+              tag = os.environ.get("REF_NAME", "")
+              if tag != f"v{ver}":
+                  errors.append(f"tag {tag!r} != v{ver}")
+          elif event == "workflow_dispatch":
+              itag = (os.environ.get("INPUT_TAG") or "").strip()
+              if itag and itag not in (f"v{ver}", ver):
+                  errors.append(f"input tag {itag!r} != v{ver}")
           if errors:
               print("\n".join(errors), file=sys.stderr)
               sys.exit(1)
-          print(f"[OK] v{ver} — build only unless publish=true")
+          print(f"[OK] v{ver}")
           PY
       - name: Build
         run: python -m build
@@ -81,9 +95,11 @@ jobs:
           retention-days: 5
 
   publish-pypi:
-    name: Publish to PyPI via OIDC
+    name: Publish dup-forkcast to PyPI
     needs: build-and-verify
-    if: inputs.publish == true
+    if: >
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
+      || (github.event_name == 'workflow_dispatch' && inputs.publish == true)
     runs-on: ubuntu-latest
     environment:
       name: pypi
