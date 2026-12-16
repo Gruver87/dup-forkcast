@@ -1,0 +1,24 @@
+catalog "demo-futures"
+
+fork modular_core {
+    horizon: "2027-12-01"
+    weight: 1.0
+    claim: "Keep domain free of HTTP adapters"
+    require_present: ["domain/service.py"]
+    require_absent: ["domain/http_*.py"]
+    forbid_edge: { from: ["domain/**"], to: ["adapters/**"] }
+    prefer_symbol: ["Service"]
+    avoid_symbol: ["Flask", "FastAPI"]
+    realize_at: 70
+}
+
+fork http_in_domain {
+    horizon: "2027-03-01"
+    weight: 0.7
+    claim: "Accept HTTP frameworks inside domain for speed"
+    require_present: ["domain/http_api.py"]
+    require_absent: []
+    prefer_symbol: ["Flask", "route"]
+    avoid_symbol: []
+    realize_at: 60
+}

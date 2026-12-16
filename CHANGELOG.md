@@ -1,0 +1,20 @@
+# Changelog
+
+## 0.1.1 — 2026-12-16
+
+- `forkcast add` — append a fork to catalog (file or `forks/` dir)
+- `forkcast drift` — compare current scores to previous seal
+- seal history under `.forkcast/history/`
+- multi-file catalogs (`forks/*.forkcast` merge)
+- `setting ignore = [...]` for morphometry scan
+
+## 0.1.0 — 2026-12-16
+
+Initial release:
+
+- `.forkcast` catalog format (competing futures)
+- morphometry scan (paths, symbols, import edges)
+- scoring clauses: present / absent / forbid_edge / prefer / avoid
+- rank, show, verify, init, explain, selftest
+- seals under `.forkcast/seal.json` (resemblance statement, not PASS)
+- DeepSeek + Qwen deliberation on record under `_mega_deliberation/new-product-2026-12-16`

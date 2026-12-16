@@ -1,0 +1,42 @@
+catalog "dup-forkcast"
+
+setting ignore = ["examples", "tests", ".forkcast"]
+
+# Dogfood: which future is this repo becoming?
+
+fork pure_morphometry {
+    horizon: "2028-01-01"
+    weight: 1.3
+    owner: architecture
+    claim: "Morphometry engine stays free of CLI/report imports"
+    require_present: ["forkcast/morph.py", "forkcast/engine.py", "forkcast/lang.py"]
+    require_absent: ["vendor/**", "third_party/**", "integrations/**"]
+    forbid_edge: { from: ["forkcast/morph.py", "forkcast/engine.py", "forkcast/lang.py"], to: ["forkcast/cli.py", "forkcast/report.py"] }
+    prefer_symbol: ["scan", "score_fork", "parse", "rank"]
+    avoid_symbol: ["requests", "numpy", "pandas"]
+    realize_at: 70
+}
+
+fork plugin_marketplace {
+    horizon: "2027-04-01"
+    weight: 0.8
+    owner: product
+    claim: "Grow via third-party plugin marketplace"
+    require_present: ["plugins/**", "marketplace/**"]
+    require_absent: []
+    prefer_symbol: ["Plugin", "Marketplace", "Extension"]
+    avoid_symbol: []
+    realize_at: 60
+}
+
+fork docs_only_adr {
+    horizon: "2027-01-01"
+    weight: 0.5
+    owner: docs
+    claim: "Retreat to prose ADRs instead of scored futures"
+    require_present: ["docs/adr/**", "ARCHITECTURE.md"]
+    require_absent: ["forkcast/engine.py"]
+    prefer_symbol: []
+    avoid_symbol: ["score_fork"]
+    realize_at: 50
+}
