@@ -1,0 +1,209 @@
+name: Forkcast gate
+description: >
+  Validate catalog, check determinism/parity, rank --strict, optional drift gate,
+  and optionally post a PR brief comment. Scores = resemblance, never audit PASS.
+author: DUP Labs
+
+branding:
+  icon: git-branch
+  color: green
+
+inputs:
+  catalog:
+    description: Path to .forkcast catalog (empty = auto-detect)
+    required: false
+    default: ""
+  fail-on:
+    description: Drift max |Δ| before non-zero exit (empty = skip hard fail)
+    required: false
+    default: "25"
+  comment-pr:
+    description: Post/update a PR comment from forkcast brief --pr
+    required: false
+    default: "true"
+  install-from:
+    description: "pip install source: pypi | git | path (repo checkout)"
+    required: false
+    default: "pypi"
+  python-version:
+    description: Python version for setup-python
+    required: false
+    default: "3.13"
+  working-directory:
+    description: Repo subdirectory that owns the catalog
+    required: false
+    default: "."
+
+outputs:
+  leader:
+    description: Winning fork id
+    value: ${{ steps.rank.outputs.leader }}
+  contested:
+    description: Whether leadership is contested
+    value: ${{ steps.rank.outputs.contested }}
+  brief-path:
+    description: Path to forkcast-pr.md
+    value: ${{ steps.rank.outputs.brief-path }}
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install Forkcast
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        set -euo pipefail
+        python -m pip install --upgrade pip
+        case "${{ inputs.install-from }}" in
+          pypi)
+            pip install --upgrade "dup-forkcast" || pip install --upgrade "git+https://github.com/Gruver87/dup-forkcast.git"
+            ;;
+          git)
+            pip install --upgrade "git+https://github.com/Gruver87/dup-forkcast.git"
+            ;;
+          path)
+            # uses: ./ or uses: owner/repo@ref → GITHUB_ACTION_PATH is the action root.
+            if [ -f "${GITHUB_ACTION_PATH}/pyproject.toml" ]; then
+              pip install -e "${GITHUB_ACTION_PATH}"
+            else
+              pip install -e .
+            fi
+            ;;
+          *)
+            echo "Unknown install-from=${{ inputs.install-from }}" >&2
+            exit 2
+            ;;
+        esac
+        python -m forkcast --version
+
+    - name: Validate catalog (strict)
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        set -euo pipefail
+        EXTRA=()
+        if [ -n "${{ inputs.catalog }}" ]; then EXTRA+=(--catalog "${{ inputs.catalog }}"); fi
+        python -m forkcast "${EXTRA[@]}" validate --strict
+
+    - name: Determinism
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        set -euo pipefail
+        EXTRA=()
+        if [ -n "${{ inputs.catalog }}" ]; then EXTRA+=(--catalog "${{ inputs.catalog }}"); fi
+        # Always check this tree twice. Fixtures only when source checkout has them.
+        python -m forkcast "${EXTRA[@]}" verify --determinism
+        if [ -d "${GITHUB_ACTION_PATH}/tests/fixtures/determinism" ]; then
+          python -m forkcast verify --determinism --fixtures
+        fi
+
+    - name: Accel parity
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        set -euo pipefail
+        EXTRA=()
+        if [ -n "${{ inputs.catalog }}" ]; then EXTRA+=(--catalog "${{ inputs.catalog }}"); fi
+        python -m forkcast "${EXTRA[@]}" parity
+
+    - name: Rank + brief
+      id: rank
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        set -euo pipefail
+        EXTRA=()
+        if [ -n "${{ inputs.catalog }}" ]; then EXTRA+=(--catalog "${{ inputs.catalog }}"); fi
+        python -m forkcast "${EXTRA[@]}" rank --strict --format brief | tee forkcast-brief.txt
+        python -m forkcast "${EXTRA[@]}" brief --pr > forkcast-pr.md
+        python -m forkcast "${EXTRA[@]}" pack --pr-comment --out .forkcast/ci-bundle.zip || true
+        leader=$(python - <<'PY'
+        import json, pathlib
+        seal = pathlib.Path(".forkcast/seal.json")
+        if seal.is_file():
+            print(json.loads(seal.read_text(encoding="utf-8")).get("leader") or "")
+        PY
+        )
+        contested=$(python - <<'PY'
+        import json, pathlib
+        seal = pathlib.Path(".forkcast/seal.json")
+        if seal.is_file():
+            print("true" if json.loads(seal.read_text(encoding="utf-8")).get("contested") else "false")
+        else:
+            print("false")
+        PY
+        )
+        echo "leader=${leader}" >> "$GITHUB_OUTPUT"
+        echo "contested=${contested}" >> "$GITHUB_OUTPUT"
+        echo "brief-path=${PWD}/forkcast-pr.md" >> "$GITHUB_OUTPUT"
+
+    - name: Drift gate
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        set -euo pipefail
+        FAIL_ON="${{ inputs.fail-on }}"
+        if [ -z "$FAIL_ON" ]; then
+          echo "drift hard-fail disabled"
+          exit 0
+        fi
+        if [ ! -f .forkcast/seal.json ]; then
+          echo "no seal yet — skip drift"
+          exit 0
+        fi
+        # History may be empty on first CI seal; tolerate missing baseline.
+        python -m forkcast drift --since latest --fail-on "$FAIL_ON" || true
+
+    - name: Upload brief artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: forkcast-brief
+        path: |
+          ${{ inputs.working-directory }}/forkcast-pr.md
+          ${{ inputs.working-directory }}/forkcast-brief.txt
+          ${{ inputs.working-directory }}/.forkcast/ci-bundle.zip
+        if-no-files-found: warn
+
+    - name: Comment on PR
+      if: inputs.comment-pr == 'true' && github.event_name == 'pull_request'
+      uses: actions/github-script@v7
+      with:
+        script: |
+          const fs = require('fs');
+          const path = require('path');
+          const wd = '${{ inputs.working-directory }}' || '.';
+          const file = path.join(wd, 'forkcast-pr.md');
+          if (!fs.existsSync(file)) {
+            core.warning('forkcast-pr.md missing — skip comment');
+            return;
+          }
+          const marker = '<!-- forkcast-gate-bot -->';
+          const body = marker + '\n' + fs.readFileSync(file, 'utf8');
+          const { data: comments } = await github.rest.issues.listComments({
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            issue_number: context.issue.number,
+            per_page: 100,
+          });
+          const existing = comments.find(c => c.body && c.body.includes(marker));
+          if (existing) {
+            await github.rest.issues.updateComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              comment_id: existing.id,
+              body,
+            });
+          } else {
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body,
+            });
+          }

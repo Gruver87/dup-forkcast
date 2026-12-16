@@ -16,4 +16,4 @@ Scores = resemblance to declared futures. **Never** audit PASS.
 4. **Compare / Drift** — left vs right, or delta vs a previous seal.
 5. **Catalog / Ops** — validate shape, determinism, accel parity, honesty note.
 
-Languages in the header: **EN · RU**. Screenshots from live Rank tab after `forkcast serve`.
+Languages in the header: **EN · RU** (all tabs). Subtitle shows a short root (`…/dup-forkcast`); full path is in the hover title. Screenshots from live Rank tab after `forkcast serve`.

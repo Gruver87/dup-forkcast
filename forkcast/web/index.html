@@ -203,15 +203,15 @@
 <main id="tab-explain">
   <div class="grid">
     <section class="panel">
-      <h2>Clause contributions</h2>
+      <h2 data-i18n="hExplain">Clause contributions</h2>
       <div class="actions" style="margin-top:0">
         <select id="explainFork"></select>
-        <button type="button" id="btnExplain">Load</button>
+        <button type="button" id="btnExplain" data-i18n="btnLoad">Load</button>
       </div>
       <div id="explainBody" class="contrib" style="margin-top:0.8rem">Select a fork.</div>
     </section>
     <section class="panel">
-      <h2>Evidence JSON</h2>
+      <h2 data-i18n="hEvidence">Evidence JSON</h2>
       <pre id="explainJson">—</pre>
     </section>
   </div>
@@ -220,28 +220,28 @@
 <main id="tab-github">
   <div class="grid">
     <section class="panel">
-      <h2>Rank GitHub repo</h2>
+      <h2 data-i18n="hGithub">Rank GitHub repo</h2>
       <div class="actions">
-        <input class="grow" id="ghRepo" type="text" placeholder="owner/repo or https://github.com/…">
-        <input id="ghRef" type="text" placeholder="ref (optional)" style="width:8rem">
-        <button type="button" class="primary" id="btnRemote">Fetch + rank</button>
-        <button type="button" id="btnRemoteInfo">Info</button>
-        <label class="meta"><input type="checkbox" id="ghSeal"> seal</label>
+        <input class="grow" id="ghRepo" type="text" data-i18n-placeholder="ghRepoPh" placeholder="owner/repo or https://github.com/…">
+        <input id="ghRef" type="text" data-i18n-placeholder="ghRefPh" placeholder="ref (optional)" style="width:8rem">
+        <button type="button" class="primary" id="btnRemote" data-i18n="btnRemote">Fetch + rank</button>
+        <button type="button" id="btnRemoteInfo" data-i18n="btnInfo">Info</button>
+        <label class="meta"><input type="checkbox" id="ghSeal"> <span data-i18n="seal">seal</span></label>
       </div>
       <div class="meta" id="ghInfo" style="margin-top:0.6rem">—</div>
       <div class="leader" id="ghLeader" style="font-size:1.3rem;margin-top:0.8rem">—</div>
       <table>
-        <thead><tr><th>fork</th><th>score</th><th>status</th></tr></thead>
+        <thead><tr><th data-i18n="thFork">fork</th><th>score</th><th data-i18n="thStatus">status</th></tr></thead>
         <tbody id="ghForkRows"></tbody>
       </table>
     </section>
     <section class="panel">
-      <h2>Cached remotes</h2>
+      <h2 data-i18n="hRemotes">Cached remotes</h2>
       <div class="actions" style="margin-top:0">
-        <button type="button" id="btnRemotes">Refresh cache list</button>
+        <button type="button" id="btnRemotes" data-i18n="btnRemotes">Refresh cache list</button>
       </div>
       <table>
-        <thead><tr><th>slug</th><th>ref</th><th>when</th><th></th></tr></thead>
+        <thead><tr><th>slug</th><th>ref</th><th data-i18n="thWhen">when</th><th></th></tr></thead>
         <tbody id="remoteRows"></tbody>
       </table>
     </section>
@@ -250,16 +250,16 @@
 
 <main id="tab-compare">
   <section class="panel">
-    <h2>Compare trees (same catalog)</h2>
+    <h2 data-i18n="hCompare">Compare trees (same catalog)</h2>
     <div class="actions">
-      <input class="grow" id="cmpLeft" type="text" placeholder="left: empty = local, or owner/repo">
-      <input class="grow" id="cmpRight" type="text" placeholder="right: owner/repo (required)">
-      <input id="cmpRef" type="text" placeholder="ref" style="width:7rem">
-      <button type="button" class="primary" id="btnCompare">Compare</button>
+      <input class="grow" id="cmpLeft" type="text" data-i18n-placeholder="cmpLeftPh" placeholder="left: empty = local, or owner/repo">
+      <input class="grow" id="cmpRight" type="text" data-i18n-placeholder="cmpRightPh" placeholder="right: owner/repo (required)">
+      <input id="cmpRef" type="text" data-i18n-placeholder="ghRefPh" placeholder="ref" style="width:7rem">
+      <button type="button" class="primary" id="btnCompare" data-i18n="btnCompare">Compare</button>
     </div>
-    <div class="meta" id="cmpMeta" style="margin-top:0.6rem">Left defaults to this workspace; right must be GitHub.</div>
+    <div class="meta" id="cmpMeta" style="margin-top:0.6rem" data-i18n="cmpHint">Left defaults to this workspace; right must be GitHub.</div>
     <table style="margin-top:0.8rem">
-      <thead><tr><th>fork</th><th>left</th><th>right</th><th>Δ</th><th>prefer</th></tr></thead>
+      <thead><tr><th data-i18n="thFork">fork</th><th data-i18n="thLeft">left</th><th data-i18n="thRight">right</th><th>Δ</th><th data-i18n="thPrefer">prefer</th></tr></thead>
       <tbody id="cmpRows"></tbody>
     </table>
   </section>
@@ -268,22 +268,22 @@
 <main id="tab-drift">
   <div class="grid">
     <section class="panel">
-      <h2>Drift gate</h2>
+      <h2 data-i18n="hDrift">Drift gate</h2>
       <div class="actions">
-        <input id="driftSince" type="text" placeholder="since seal prefix / latest" class="grow">
-        <input id="driftFailOn" type="number" placeholder="fail-on Δ" style="width:7rem" value="15">
-        <button type="button" class="primary" id="btnDrift">Check drift</button>
+        <input id="driftSince" type="text" data-i18n-placeholder="driftSincePh" placeholder="since seal prefix / latest" class="grow">
+        <input id="driftFailOn" type="number" data-i18n-placeholder="driftFailPh" placeholder="fail-on Δ" style="width:7rem" value="15">
+        <button type="button" class="primary" id="btnDrift" data-i18n="btnDrift">Check drift</button>
       </div>
       <div id="driftBox" class="meta" style="margin-top:0.7rem">—</div>
       <table style="margin-top:0.7rem">
-        <thead><tr><th>fork</th><th>prev</th><th>now</th><th>delta</th></tr></thead>
+        <thead><tr><th data-i18n="thFork">fork</th><th data-i18n="thPrev">prev</th><th data-i18n="thNow">now</th><th>delta</th></tr></thead>
         <tbody id="driftRows"></tbody>
       </table>
     </section>
     <section class="panel">
-      <h2>Seal history</h2>
+      <h2 data-i18n="hHistory">Seal history</h2>
       <table>
-        <thead><tr><th>day</th><th>leader</th><th>spread</th><th>seal</th></tr></thead>
+        <thead><tr><th data-i18n="thDay">day</th><th data-i18n="thLeader">leader</th><th>spread</th><th>seal</th></tr></thead>
         <tbody id="histRows"></tbody>
       </table>
     </section>
@@ -293,7 +293,7 @@
 <main id="tab-catalog">
   <div class="grid">
     <section class="panel">
-      <h2>Catalog forks</h2>
+      <h2 data-i18n="hCatalog">Catalog forks</h2>
       <div class="meta" id="catMeta">—</div>
       <table style="margin-top:0.6rem">
         <thead><tr><th>id</th><th>weight</th><th>horizon</th><th>scope</th><th>claim</th></tr></thead>
@@ -301,9 +301,9 @@
       </table>
     </section>
     <section class="panel">
-      <h2>Validate</h2>
+      <h2 data-i18n="hValidate">Validate</h2>
       <div class="actions" style="margin-top:0">
-        <button type="button" id="btnValidate">Run validate</button>
+        <button type="button" id="btnValidate" data-i18n="btnValidate">Run validate</button>
         <span class="pill" id="valPill">—</span>
       </div>
       <pre id="valBox" style="margin-top:0.7rem">—</pre>
@@ -328,9 +328,10 @@
       <pre id="accelBox">—</pre>
       <h2 style="margin-top:1rem" data-i18n="hInstall">Install / update</h2>
       <div class="meta" id="installBox">
+        PyPI: <code>pip install dup-forkcast</code><br>
         Windows: <code>irm https://raw.githubusercontent.com/Gruver87/dup-forkcast/main/scripts/install.ps1 | iex</code><br>
         Linux: <code>curl -fsSL https://raw.githubusercontent.com/Gruver87/dup-forkcast/main/scripts/install.sh | bash</code><br>
-        Check: <code>forkcast update</code> · Releases: github.com/Gruver87/dup-forkcast/releases
+        Check: <code>forkcast update</code> · CI: <code>uses: Gruver87/dup-forkcast@v0.4.2</code>
       </div>
       <h2 style="margin-top:1rem" data-i18n="hHonesty">Honesty</h2>
       <div class="meta" id="note" data-i18n="note">Scores measure resemblance — not audit PASS.</div>
@@ -356,6 +357,19 @@ const I18N = {
     note: 'Scores measure resemblance — not audit PASS.',
     footer: 'Forkcast dashboard · local-first · GitHub optional · resemblance ≠ PASS',
     sourceLocal: 'source: local workspace',
+    hExplain: 'Clause contributions', btnLoad: 'Load', explainHint: 'Select a fork.',
+    hEvidence: 'Evidence JSON', hGithub: 'Rank GitHub repo',
+    ghRepoPh: 'owner/repo or https://github.com/…', ghRefPh: 'ref (optional)',
+    btnRemote: 'Fetch + rank', btnInfo: 'Info', seal: 'seal',
+    hRemotes: 'Cached remotes', btnRemotes: 'Refresh cache list', thWhen: 'when',
+    hCompare: 'Compare trees (same catalog)',
+    cmpLeftPh: 'left: empty = local, or owner/repo', cmpRightPh: 'right: owner/repo (required)',
+    btnCompare: 'Compare', cmpHint: 'Left defaults to this workspace; right must be GitHub.',
+    thLeft: 'left', thRight: 'right', thPrefer: 'prefer',
+    hDrift: 'Drift gate', driftSincePh: 'since seal prefix / latest', driftFailPh: 'fail-on Δ',
+    btnDrift: 'Check drift', thPrev: 'prev', thNow: 'now',
+    hHistory: 'Seal history', thDay: 'day', thLeader: 'leader',
+    hCatalog: 'Catalog forks', hValidate: 'Validate', btnValidate: 'Run validate',
   },
   ru: {
     auto: 'авто 15с', tokenPh: 'API токен',
@@ -369,8 +383,28 @@ const I18N = {
     note: 'Оценки — сходство с заявленным future, не audit PASS.',
     footer: 'Дашборд Forkcast · сначала локально · GitHub опционально · resemblance ≠ PASS',
     sourceLocal: 'источник: локальный workspace',
+    hExplain: 'Вклад clauses', btnLoad: 'Загрузить', explainHint: 'Выберите форк.',
+    hEvidence: 'Evidence JSON', hGithub: 'Ранг GitHub-репо',
+    ghRepoPh: 'owner/repo или https://github.com/…', ghRefPh: 'ref (опц.)',
+    btnRemote: 'Скачать + ранг', btnInfo: 'Инфо', seal: 'seal',
+    hRemotes: 'Кэш remotes', btnRemotes: 'Обновить список', thWhen: 'когда',
+    hCompare: 'Сравнение деревьев (один каталог)',
+    cmpLeftPh: 'лево: пусто = локально, или owner/repo', cmpRightPh: 'право: owner/repo (обязательно)',
+    btnCompare: 'Сравнить', cmpHint: 'Лево по умолчанию — этот workspace; право — GitHub.',
+    thLeft: 'лево', thRight: 'право', thPrefer: 'лучше',
+    hDrift: 'Дрифт-гейт', driftSincePh: 'since seal / latest', driftFailPh: 'fail-on Δ',
+    btnDrift: 'Проверить дрифт', thPrev: 'было', thNow: 'сейчас',
+    hHistory: 'История seal', thDay: 'день', thLeader: 'лидер',
+    hCatalog: 'Форки каталога', hValidate: 'Validate', btnValidate: 'Проверить',
   },
 };
+function shortRoot(p) {
+  if (!p) return '—';
+  const norm = String(p).replace(/\\/g, '/');
+  const parts = norm.split('/').filter(Boolean);
+  if (parts.length <= 2) return norm;
+  return '…/' + parts.slice(-2).join('/');
+}
 function applyLang(lang) {
   state.lang = lang;
   localStorage.setItem('forkcast_lang', lang);
@@ -386,6 +420,18 @@ function applyLang(lang) {
     const k = el.getAttribute('data-i18n-placeholder');
     if (t[k]) el.setAttribute('placeholder', t[k]);
   });
+  const body = document.getElementById('explainBody');
+  if (body && (body.dataset.hint === '1' || !body.dataset.loaded)) {
+    body.textContent = t.explainHint || 'Select a fork.';
+    body.dataset.hint = '1';
+  }
+  const cmp = document.getElementById('cmpMeta');
+  if (cmp && !cmp.dataset.dynamic) cmp.textContent = t.cmpHint || cmp.textContent;
+  if (state.rank) {
+    const rm = state.rank.remote;
+    document.getElementById('remoteMeta').textContent =
+      rm && rm.ref ? `remote ${rm.ref.slug}@${rm.ref.ref} via ${rm.method}` : t.sourceLocal;
+  }
 }
 document.getElementById('langEn').onclick = () => applyLang('en');
 document.getElementById('langRu').onclick = () => applyLang('ru');
@@ -519,7 +565,8 @@ async function refresh() {
   ]);
   state.status = status;
   document.getElementById('subtitle').textContent =
-    `${status.catalog} v${status.catalog_version} · ${status.forks} forks · ${status.root} · forkcast ${status.version}`;
+    `${status.catalog} v${status.catalog_version} · ${status.forks} forks · ${shortRoot(status.root)} · forkcast ${status.version}`;
+  document.getElementById('subtitle').title = status.root || '';
   document.getElementById('clock').textContent = new Date().toLocaleString();
   const auth = document.getElementById('authPill');
   auth.textContent = status.auth_required ? 'auth required' : 'auth off';
@@ -632,7 +679,10 @@ document.getElementById('btnExplain').onclick = async () => {
     const data = await api('/api/fork?id=' + encodeURIComponent(id));
     const f = data.fork;
     document.getElementById('explainJson').textContent = JSON.stringify(f, null, 2);
-    document.getElementById('explainBody').innerHTML = (f.contributions || []).map(e => `
+    const body = document.getElementById('explainBody');
+    body.dataset.loaded = '1';
+    body.dataset.hint = '0';
+    body.innerHTML = (f.contributions || []).map(e => `
       <div class="line"><span class="${e.matched?'ok':'bad'}">${esc(e.rule_id)}</span>
         <div class="mini"><i style="width:${Math.max(4, Math.min(100, Math.abs(Number(e.delta||0))*3))}%"></i></div>
         <span>${Number(e.delta||0).toFixed(1)}</span></div>
@@ -695,7 +745,9 @@ document.getElementById('btnCompare').onclick = async () => {
         refresh: false,
       },
     });
-    document.getElementById('cmpMeta').textContent =
+    const cmpMeta = document.getElementById('cmpMeta');
+    cmpMeta.dataset.dynamic = '1';
+    cmpMeta.textContent =
       `${body.left.label} leader=${body.left.leader} vs ${body.right.label} leader=${body.right.leader}` +
       (body.leader_same ? ' (same leader)' : ' (leaders differ)');
     document.getElementById('cmpRows').innerHTML = (body.forks || []).map(r => `

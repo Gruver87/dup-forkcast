@@ -18,6 +18,11 @@ Optional Rust accelerator speeds tree walk / glob / text search; pure Python alw
 
 ## Install
 
+```bash
+pip install dup-forkcast
+forkcast --version
+```
+
 **Windows (PowerShell, one line):**
 
 ```powershell
@@ -30,16 +35,10 @@ irm https://raw.githubusercontent.com/Gruver87/dup-forkcast/main/scripts/install
 curl -fsSL https://raw.githubusercontent.com/Gruver87/dup-forkcast/main/scripts/install.sh | bash
 ```
 
-From a [GitHub Release](https://github.com/Gruver87/dup-forkcast/releases) wheel (no git needed):
+From a [GitHub Release](https://github.com/Gruver87/dup-forkcast/releases) wheel if PyPI is unreachable:
 
 ```powershell
 pip install dup_forkcast-*-py3-none-any.whl
-forkcast --version
-```
-
-```bash
-pip install dup_forkcast-*-py3-none-any.whl
-forkcast --version
 ```
 
 Dev checkout:
@@ -47,6 +46,35 @@ Dev checkout:
 ```powershell
 pip install -e .
 forkcast --version
+```
+
+### CI one-liner (other repos)
+
+```yaml
+name: Forkcast
+on: [push, pull_request]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: Gruver87/dup-forkcast@v0.4.2
+        with:
+          comment-pr: true
+```
+
+Or call the reusable workflow:
+
+```yaml
+jobs:
+  forkcast:
+    uses: Gruver87/dup-forkcast/.github/workflows/reusable-gate.yml@v0.4.2
+    permissions:
+      contents: read
+      pull-requests: write
 ```
 
 Optional Rust accel (faster morph scan):

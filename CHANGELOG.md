@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.2 — 2026-12-16
+
+Optional ship cut from the post-0.4.1 backlog:
+
+- Composite Action `uses: Gruver87/dup-forkcast@v0.4.2` + reusable workflow
+  `.github/workflows/reusable-gate.yml` (PR brief comment upsert)
+- PyPI OIDC publish workflow (Trusted Publishing → `pip install dup-forkcast`)
+- Native wheels: ubuntu / windows / macos × CPython 3.11–3.13
+- Dashboard: full EN/RU labels on all tabs; short root path in subtitle
+- Install docs prefer PyPI; CI one-liner documented in README / release notes
+
 ## 0.4.1 — 2026-12-16
 
 Ship cut: remaining trust tools + bilingual dashboard + showcase screenshots.

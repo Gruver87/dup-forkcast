@@ -1,0 +1,93 @@
+name: Publish to PyPI (OIDC)
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-pypi-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Install build tools
+        run: python -m pip install --upgrade pip build twine
+      - name: Verify version ↔ tag
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          python - <<'PY'
+          import os, re, sys, tomllib
+          from pathlib import Path
+
+          ver = str(tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["version"])
+          init = Path("forkcast/__init__.py").read_text(encoding="utf-8")
+          m = re.search(r'^__version__\s*=\s*"([^"]+)"', init, re.M)
+          init_ver = m.group(1) if m else ""
+          errors = []
+          if init_ver != ver:
+              errors.append(f"__init__.py ({init_ver}) != pyproject ({ver})")
+          if f"## {ver} " not in Path("CHANGELOG.md").read_text(encoding="utf-8"):
+              errors.append(f"CHANGELOG missing ## {ver}")
+          if os.environ.get("EVENT_NAME") == "push":
+              tag = os.environ.get("REF_NAME", "")
+              if tag != f"v{ver}":
+                  errors.append(f"tag {tag!r} != v{ver}")
+          if errors:
+              print("\n".join(errors), file=sys.stderr)
+              sys.exit(1)
+          print(f"[OK] v{ver}")
+          PY
+      - name: Build
+        run: python -m build
+      - name: Twine check
+        run: python -m twine check dist/*
+      - name: Wheel hygiene
+        run: |
+          python - <<'PY'
+          import sys, zipfile
+          from pathlib import Path
+          wheels = list(Path("dist").glob("*.whl"))
+          if len(wheels) != 1:
+              sys.exit(f"expected 1 wheel, got {wheels}")
+          names = zipfile.ZipFile(wheels[0]).namelist()
+          bad = [n for n in names if n.endswith((".env", ".pem", ".key", ".pyc")) or "/__pycache__/" in n]
+          if bad:
+              sys.exit(f"forbidden files: {bad[:10]}")
+          print("OK", wheels[0].name, len(names), "files")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-package-distributions
+          path: dist/
+          retention-days: 5
+
+  publish-pypi:
+    name: Publish to PyPI via OIDC
+    needs: build-and-verify
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/dup-forkcast
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: python-package-distributions
+          path: dist/
+      - name: Publish
+        uses: pypa/gh-action-pypi-publish@release/v1

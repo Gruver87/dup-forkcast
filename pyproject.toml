@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dup-forkcast"
-version = "0.4.1"
+version = "0.4.2"
 description = "See which architecture your codebase is becoming — scored design futures."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -33,6 +33,7 @@ Repository = "https://github.com/Gruver87/dup-forkcast"
 Issues = "https://github.com/Gruver87/dup-forkcast/issues"
 Changelog = "https://github.com/Gruver87/dup-forkcast/blob/main/CHANGELOG.md"
 Download = "https://github.com/Gruver87/dup-forkcast/releases"
+PyPI = "https://pypi.org/project/dup-forkcast/"
 
 [project.scripts]
 forkcast = "forkcast.cli:main"

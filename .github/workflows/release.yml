@@ -33,17 +33,18 @@ jobs:
           path: dist/*
 
   native-wheels:
-    name: native (${{ matrix.os }})
+    name: native (${{ matrix.os }} / py${{ matrix.python }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.13"
+          python-version: ${{ matrix.python }}
       - uses: dtolnay/rust-toolchain@stable
       - name: Build native wheel
         run: |
@@ -61,14 +62,13 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force native-out | Out-Null
-          # Copy from maturin output only — recursive Find can hit native-out and self-copy.
           $wheels = Get-ChildItem -Path native\target\wheels -Filter "forkcast_native-*.whl" -ErrorAction Stop
           if (-not $wheels) { throw "no forkcast_native wheel under native/target/wheels" }
           $wheels | ForEach-Object { Copy-Item $_.FullName native-out\ -Force }
           Get-ChildItem native-out
       - uses: actions/upload-artifact@v4
         with:
-          name: native-${{ matrix.os }}
+          name: native-${{ matrix.os }}-py${{ matrix.python }}
           path: native-out/*
 
   publish-release:
@@ -85,35 +85,28 @@ jobs:
         run: |
           mkdir -p release-assets
           cp artifacts/python-dist/* release-assets/ || true
-          cp artifacts/native-ubuntu-latest/* release-assets/ || true
-          cp artifacts/native-windows-latest/* release-assets/ || true
+          find artifacts -name 'forkcast_native-*.whl' -exec cp {} release-assets/ \;
           cp scripts/install.ps1 scripts/install.sh release-assets/
-          # Portable helper zip for Windows users without git
           python - <<'PY'
           import pathlib, zipfile
           root = pathlib.Path("release-assets")
           zpath = root / "forkcast-install-bundle.zip"
           with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as zf:
-              for p in root.iterdir():
+              for p in sorted(root.iterdir()):
                   if p.suffix in {".whl", ".tar.gz", ".ps1", ".sh"} and p.name != zpath.name:
                       zf.write(p, p.name)
               zf.writestr(
                   "README-INSTALL.txt",
                   "Forkcast portable install bundle\n"
                   "================================\n"
-                  "Windows (PowerShell):\n"
-                  "  pip install dup_forkcast-*-py3-none-any.whl\n"
-                  "  # or: irm https://raw.githubusercontent.com/Gruver87/dup-forkcast/main/scripts/install.ps1 | iex\n"
-                  "\n"
-                  "Linux:\n"
-                  "  pip install dup_forkcast-*-py3-none-any.whl\n"
-                  "  # or: curl -fsSL https://raw.githubusercontent.com/Gruver87/dup-forkcast/main/scripts/install.sh | bash\n"
-                  "\n"
-                  "Optional accel: pip install forkcast_native-*.whl for your OS.\n"
-                  "Then: forkcast --version && forkcast serve\n"
+                  "Prefer: pip install dup-forkcast\n"
+                  "Windows: irm …/install.ps1 | iex\n"
+                  "Linux:   curl -fsSL …/install.sh | bash\n"
+                  "Optional accel: pip install matching forkcast_native-*.whl\n"
                   "Scores = resemblance, not audit PASS.\n",
               )
           print("wrote", zpath)
+          print("assets:", sorted(p.name for p in root.iterdir()))
           PY
           ls -la release-assets
       - name: Create / update release
@@ -124,21 +117,30 @@ jobs:
           body: |
             ## Install
 
+            ```bash
+            pip install dup-forkcast
+            ```
+
             **Windows (PowerShell):**
             ```powershell
             irm https://raw.githubusercontent.com/Gruver87/dup-forkcast/main/scripts/install.ps1 | iex
-            # or from this release:
-            pip install dup_forkcast-*-py3-none-any.whl
             ```
 
             **Linux:**
             ```bash
             curl -fsSL https://raw.githubusercontent.com/Gruver87/dup-forkcast/main/scripts/install.sh | bash
-            # or:
-            pip install dup_forkcast-*-py3-none-any.whl
             ```
 
-            Optional Rust accel: install matching `forkcast_native-*.whl`.
+            Optional Rust accel: install matching `forkcast_native-*.whl` from this release
+            (manylinux / win_amd64 / macos · CPython 3.11–3.13).
+
+            ## CI one-liner
+
+            ```yaml
+            - uses: Gruver87/dup-forkcast@v0.4.2
+              with:
+                comment-pr: true
+            ```
 
             Honesty: scores measure resemblance — not audit PASS.
         env:
