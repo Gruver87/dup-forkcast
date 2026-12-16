@@ -1,7 +1,9 @@
 # PyPI registration → first upload (dup-forkcast)
 
-Автозаливки на тег **нет**, пока нет аккаунта и Trusted Publisher.
-Workflow: `.github/workflows/publish-pypi.yml` — только **Actions → Run workflow**.
+Автозаливки на тег **нет** (чтобы CI не краснел до publisher).
+Workflow: `.github/workflows/publish-pypi.yml` — **Actions → Run workflow** с `publish=true`.
+
+Trusted Publisher + GitHub Environment `pypi` уже настроены → можно заливать вручную.
 
 ## 1. Аккаунт
 
