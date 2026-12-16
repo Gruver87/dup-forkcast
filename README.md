@@ -22,6 +22,8 @@ forkcast add --id edge_path --present "src/cache/**" --absent "src/legacy/**" --
 forkcast rank
 forkcast rank --strict
 forkcast drift
+forkcast history
+forkcast rank --format html --out .forkcast/report.html
 forkcast show pure_morphometry
 forkcast verify
 forkcast explain

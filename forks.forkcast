@@ -1,6 +1,7 @@
 catalog "dup-forkcast"
 
 setting ignore = ["examples", "tests", ".forkcast"]
+setting contested_at = 5
 
 # Dogfood: which future is this repo becoming?
 

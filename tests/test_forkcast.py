@@ -155,6 +155,25 @@ class CliTests(unittest.TestCase):
         self.assertEqual(deltas["a"], 70.0)
         self.assertEqual(deltas["b"], -70.0)
 
+    def test_html_and_history(self) -> None:
+        from forkcast.cli import main
+
+        out = os.path.join(ROOT, ".forkcast", "report.html")
+        buf = StringIO()
+        with redirect_stdout(buf):
+            code = main(["--root", ROOT, "rank", "--format", "html", "--out", out])
+        self.assertEqual(code, 0)
+        with open(out, encoding="utf-8") as fh:
+            body = fh.read()
+        self.assertIn("<!doctype html>", body.lower())
+        self.assertIn("pure_morphometry", body)
+
+        buf = StringIO()
+        with redirect_stdout(buf):
+            code = main(["--root", ROOT, "history", "--limit", "5"])
+        self.assertEqual(code, 0)
+        self.assertIn("HISTORY", buf.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

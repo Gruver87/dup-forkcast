@@ -148,6 +148,11 @@ def run_score(root: str = ".", catalog: Optional[str] = None,
     spread = 0.0
     if len(ordered) >= 2:
         spread = ordered[0].weighted - ordered[1].weighted
+    contested_at = cat.setting("contested_at", 5.0)
+    try:
+        contested_at = float(contested_at)
+    except (TypeError, ValueError):
+        contested_at = 5.0
 
     return {
         "catalog": cat.name,
@@ -160,7 +165,8 @@ def run_score(root: str = ".", catalog: Optional[str] = None,
         "forks": [s.to_dict() for s in ordered],
         "leader": leader.id if leader else None,
         "spread": round(spread, 2),
-        "contested": spread < 5.0 and len(ordered) >= 2,
+        "contested_at": contested_at,
+        "contested": spread < contested_at and len(ordered) >= 2,
         "emerging": [s.id for s in ordered if s.status == "emerging"],
         "expired": [s.id for s in ordered if s.status == "expired"],
         "note": "Scores measure resemblance to a declared future — not readiness or audit PASS.",

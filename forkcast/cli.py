@@ -11,7 +11,7 @@ from . import __version__
 from .drift import drift, format_drift
 from .engine import run_score, today_iso
 from .lang import ForkError, load_catalog, parse
-from .report import as_json, markdown, terminal
+from .report import as_json, html_report, markdown, terminal
 from .seal import seal_payload, verify_seal
 
 
@@ -93,6 +93,8 @@ def cmd_rank(args: argparse.Namespace) -> int:
         text = as_json(payload)
     elif args.format == "md":
         text = markdown(result)
+    elif args.format == "html":
+        text = html_report(result, seal)
     else:
         text = terminal(result, limit_evidence=args.evidence)
 
@@ -201,6 +203,45 @@ def cmd_show(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_history(args: argparse.Namespace) -> int:
+    root = os.path.abspath(args.root)
+    hist = os.path.join(root, ".forkcast", "history")
+    if not os.path.isdir(hist):
+        print("no history — run `forkcast rank` first")
+        return 2
+    files = sorted(
+        (name for name in os.listdir(hist) if name.endswith(".json")),
+        reverse=True,
+    )[: max(1, args.limit)]
+    rows = []
+    for name in files:
+        path = os.path.join(hist, name)
+        with open(path, "r", encoding="utf-8") as fh:
+            payload = json.load(fh)
+        rows.append({
+            "file": name,
+            "day": payload.get("day"),
+            "leader": payload.get("leader"),
+            "spread": payload.get("spread"),
+            "contested": payload.get("contested"),
+            "morph_sha": payload.get("morph_sha"),
+            "seal_ok": verify_seal(payload),
+        })
+    if args.format == "json":
+        print(as_json({"history": rows}))
+    else:
+        print(f"HISTORY  ({len(rows)} seals)")
+        print(f"  {'day':<12}{'leader':<22}{'spread':>8}  contested  seal  morph")
+        for r in rows:
+            print(
+                f"  {str(r['day'] or ''):<12}{str(r['leader'] or '—'):<22}"
+                f"{float(r['spread'] or 0):>8.1f}  "
+                f"{'yes' if r['contested'] else 'no':<9}  "
+                f"{'OK' if r['seal_ok'] else 'BAD':<4}  {r['morph_sha']}"
+            )
+    return 0
+
+
 def cmd_verify(args: argparse.Namespace) -> int:
     root = os.path.abspath(args.root)
     path = args.seal
@@ -236,7 +277,11 @@ Catalog
   setting ignore = ["examples", "tests"]   # extra directory names to skip
   A `forks/` directory of *.forkcast files merges into one catalog.
 
-Commands: init | add | rank | drift | show | verify | explain | selftest
+Catalog settings
+  setting ignore = ["examples", "tests"]
+  setting contested_at = 5     # spread below this => contested leadership
+
+Commands: init | add | rank | drift | history | show | verify | explain | selftest
 
 Statuses: emerging | contending | fading | expired
 
@@ -277,7 +322,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(func=cmd_add)
 
     s = sub.add_parser("rank", help="score and rank all forks")
-    s.add_argument("--format", choices=("text", "json", "md"), default="text")
+    s.add_argument("--format", choices=("text", "json", "md", "html"), default="text")
     s.add_argument("--out", default=None)
     s.add_argument("--evidence", type=int, default=4)
     s.add_argument("--dry-run", action="store_true")
@@ -290,6 +335,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--format", choices=("text", "json"), default="text")
     s.add_argument("--strict", action="store_true", help="exit 1 if leader changed")
     s.set_defaults(func=cmd_drift)
+
+    s = sub.add_parser("history", help="list archived seals")
+    s.add_argument("--limit", type=int, default=15)
+    s.add_argument("--format", choices=("text", "json"), default="text")
+    s.set_defaults(func=cmd_history)
 
     s = sub.add_parser("show", help="show one fork score as JSON")
     s.add_argument("fork")

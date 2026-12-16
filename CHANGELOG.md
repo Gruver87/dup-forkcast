@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2 — 2026-12-16
+
+- `rank --format html`
+- `forkcast history` — archived seals
+- `setting contested_at` for leadership contest threshold
+
 ## 0.1.1 — 2026-12-16
 
 - `forkcast add` — append a fork to catalog (file or `forks/` dir)
