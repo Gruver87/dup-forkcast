@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.4 — 2026-12-16
+
+- Optional Rust accelerator (`forkcast_native`) for tree walk, glob, text search
+- `forkcast bench` — Python vs Rust morph timings
+- Python fallback unchanged when native wheel absent
+- CI job builds native on Ubuntu/Windows and runs bench
+
 ## 0.1.3 — 2026-12-16
 
 - New clauses: `prefer_path`, `require_edge`, `text_absent`, `text_present`,

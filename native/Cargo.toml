@@ -1,0 +1,21 @@
+[package]
+name = "forkcast_native"
+version = "0.1.4"
+edition = "2021"
+description = "Critical-path morphometry accelerator for Forkcast"
+license = "MIT"
+
+[lib]
+name = "forkcast_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = { version = "0.25", features = ["extension-module"] }
+rayon = "1.10"
+regex = "1.11"
+sha1 = "0.10"
+walkdir = "2.5"
+
+[profile.release]
+lto = true
+codegen-units = 1

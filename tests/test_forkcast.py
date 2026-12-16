@@ -11,6 +11,22 @@ from io import StringIO
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
 
+class AccelTests(unittest.TestCase):
+    def test_probe_does_not_crash(self) -> None:
+        from forkcast import accel
+
+        info = accel.probe()
+        self.assertIn("ok", info)
+        self.assertIn(info.get("engine"), ("rust", "python"))
+
+    def test_scan_engine_label(self) -> None:
+        from forkcast.morph import scan
+
+        morph = scan(ROOT)
+        self.assertIn(morph.engine, ("python", "rust"))
+        self.assertGreater(len(morph.paths), 0)
+
+
 class ParseTests(unittest.TestCase):
     def test_parse_fork(self) -> None:
         from forkcast.lang import parse

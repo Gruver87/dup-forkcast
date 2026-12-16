@@ -21,7 +21,7 @@ def terminal(result: Dict[str, Any], limit_evidence: int = 4) -> str:
     add(f"FORKCAST  catalog={result.get('catalog')}  day={result.get('day')}")
     add(f"tree      {morph.get('files', 0)} files  {morph.get('loc', 0)} loc  "
         f"{morph.get('symbols', 0)} symbols  {morph.get('edges', 0)} edges  "
-        f"sha={result.get('morph_sha')}")
+        f"sha={result.get('morph_sha')}  engine={result.get('morph_engine') or 'python'}")
     add("")
     contested = "CONTESTED" if result.get("contested") else "decisive"
     add(f"RANKING   leader={result.get('leader') or '—'}  "

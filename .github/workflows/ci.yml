@@ -36,3 +36,47 @@ jobs:
         run: python -m forkcast rank --dry-run --format sarif --out .forkcast/rank.sarif
       - name: Selftest
         run: python -m forkcast selftest
+
+  native:
+    name: rust-native (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Install Python package + maturin
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+          pip install maturin
+      - name: Build native wheel
+        working-directory: native
+        run: maturin build --release
+      - name: Install native wheel (POSIX)
+        if: runner.os != 'Windows'
+        run: |
+          wheel=$(ls target/wheels/forkcast_native-*.whl | head -n 1)
+          if [ ! -f "$wheel" ]; then wheel=$(ls native/target/wheels/forkcast_native-*.whl | head -n 1); fi
+          # maturin may place wheels under CARGO_TARGET_DIR
+          wheel=$(find . -name 'forkcast_native-*.whl' | head -n 1)
+          pip install --force-reinstall "$wheel"
+      - name: Install native wheel (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $wheel = Get-ChildItem -Recurse -Filter "forkcast_native-*.whl" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (-not $wheel) { throw "wheel missing" }
+          pip install --force-reinstall $wheel.FullName
+      - name: Probe + bench + dogfood
+        run: |
+          python -c "from forkcast import accel; p=accel.probe(); assert p['ok'], p"
+          python -m forkcast bench --rounds 3
+          python -m forkcast rank --strict --format text
+          python -m unittest discover -s tests -q

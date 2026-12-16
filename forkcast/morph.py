@@ -88,6 +88,7 @@ class Morph:
     edges: List[ImportEdge] = field(default_factory=list)
     modules: Dict[str, str] = field(default_factory=dict)
     frozen_sha: str = ""
+    engine: str = "python"  # python | rust | freeze
 
     def sha(self) -> str:
         if self.frozen_sha:
@@ -134,6 +135,7 @@ class Morph:
         morph.modules = dict(payload.get("modules") or {})
         morph.files = dict(payload.get("files") or texts or {})
         morph.frozen_sha = str(payload.get("sha") or "")
+        morph.engine = "freeze"
         for raw in payload.get("edges") or []:
             morph.edges.append(ImportEdge(
                 str(raw.get("src") or ""), str(raw.get("dst") or ""),
@@ -191,15 +193,45 @@ def _imports(tree: ast.Module, module: str) -> List[Tuple[str, int]]:
     return out
 
 
-def scan(root: str, ignore: Optional[Iterable[str]] = None) -> Morph:
-    root = os.path.abspath(root)
-    ignore_dirs = set(IGNORE_DIRS)
-    if ignore:
-        ignore_dirs.update(ignore)
-    morph = Morph(root=root)
+def _enrich_ast(morph: Morph) -> None:
+    """Python AST pass: symbols + unresolved import edges (then resolve)."""
+    for rel, text in morph.files.items():
+        ext = os.path.splitext(rel)[1].lower()
+        if ext not in (".py", ".pyi"):
+            continue
+        mod = _module_name(rel)
+        if mod:
+            morph.modules[mod] = rel
+        try:
+            tree = ast.parse(text, filename=rel)
+        except SyntaxError:
+            continue
+        for sym in _walk_symbols(tree):
+            morph.symbols.add(sym)
+            morph.symbols.add(f"{rel}::{sym}")
+        for mod_name, lineno in _imports(tree, mod):
+            morph.edges.append(ImportEdge(rel, "", lineno, mod_name))
 
+    resolved: List[ImportEdge] = []
+    for edge in morph.edges:
+        hit = morph.modules.get(edge.module)
+        if not hit:
+            parts = edge.module.split(".")
+            for i in range(len(parts), 0, -1):
+                hit = morph.modules.get(".".join(parts[:i]))
+                if hit:
+                    break
+        if hit and hit != edge.src:
+            resolved.append(ImportEdge(edge.src, hit, edge.lineno, edge.module))
+    morph.edges = resolved
+
+
+def _scan_python(root: str, ignore_dirs: Set[str]) -> Morph:
+    morph = Morph(root=root, engine="python")
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = sorted(d for d in dirnames if d not in ignore_dirs and not d.endswith(".egg-info"))
+        dirnames[:] = sorted(
+            d for d in dirnames if d not in ignore_dirs and not d.endswith(".egg-info")
+        )
         for name in sorted(filenames):
             ext = os.path.splitext(name)[1].lower()
             if ext not in TEXT_EXT:
@@ -217,44 +249,39 @@ def scan(root: str, ignore: Optional[Iterable[str]] = None) -> Morph:
                 continue
             morph.paths.add(rel)
             morph.files[rel] = text
-            if ext in (".py", ".pyi"):
-                mod = _module_name(rel)
-                if mod:
-                    morph.modules[mod] = rel
-                try:
-                    tree = ast.parse(text, filename=rel)
-                except SyntaxError:
-                    continue
-                for sym in _walk_symbols(tree):
-                    morph.symbols.add(sym)
-                    morph.symbols.add(f"{rel}::{sym}")
-                for mod_name, lineno in _imports(tree, mod):
-                    # resolve later
-                    morph.edges.append(ImportEdge(rel, "", lineno, mod_name))
-
-    # resolve edges
-    resolved: List[ImportEdge] = []
-    for edge in morph.edges:
-        hit = morph.modules.get(edge.module)
-        if not hit:
-            # try parent packages
-            parts = edge.module.split(".")
-            for i in range(len(parts), 0, -1):
-                hit = morph.modules.get(".".join(parts[:i]))
-                if hit:
-                    break
-        if hit and hit != edge.src:
-            resolved.append(ImportEdge(edge.src, hit, edge.lineno, edge.module))
-    morph.edges = resolved
+    _enrich_ast(morph)
     return morph
 
 
+def scan(root: str, ignore: Optional[Iterable[str]] = None) -> Morph:
+    root = os.path.abspath(root)
+    ignore_dirs = set(IGNORE_DIRS)
+    if ignore:
+        ignore_dirs.update(ignore)
+
+    from . import accel
+
+    native = accel.scan_tree(root, ignore=sorted(ignore_dirs), max_bytes=MAX_BYTES, with_texts=True)
+    if native and native.get("files") is not None:
+        morph = Morph(root=root, engine="rust")
+        morph.paths = set(native.get("paths") or [])
+        morph.files = dict(native.get("files") or {})
+        _enrich_ast(morph)
+        return morph
+    return _scan_python(root, ignore_dirs)
+
+
 def paths_matching(morph: Morph, patterns: Sequence[str]) -> List[str]:
+    from . import accel
+
+    native = accel.paths_matching(sorted(morph.paths), list(patterns))
+    if native is not None:
+        return native
     return sorted(p for p in morph.paths if match_any(p, patterns))
 
 
 def any_path_matches(morph: Morph, patterns: Sequence[str]) -> bool:
-    return any(match_any(p, patterns) for p in morph.paths)
+    return bool(paths_matching(morph, patterns))
 
 
 def edges_matching(morph: Morph, frm: Sequence[str], to: Sequence[str]) -> List[ImportEdge]:
@@ -263,6 +290,11 @@ def edges_matching(morph: Morph, frm: Sequence[str], to: Sequence[str]) -> List[
 
 def text_hits(morph: Morph, scope: Sequence[str], pattern: str) -> List[Tuple[str, int]]:
     """Return (path, lineno) for regex matches within scoped files."""
+    from . import accel
+
+    native = accel.text_search(morph.files, list(scope), pattern, 50)
+    if native is not None:
+        return native
     rx = re.compile(pattern, re.MULTILINE)
     hits: List[Tuple[str, int]] = []
     for path in paths_matching(morph, scope):

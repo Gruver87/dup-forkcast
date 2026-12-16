@@ -14,6 +14,15 @@ pip install -e .
 forkcast --version
 ```
 
+Optional Rust accel (critical morph paths — walk/glob/text):
+
+```powershell
+.\scripts\build_native.ps1
+forkcast bench
+```
+
+Without Rust, Forkcast stays pure-Python.
+
 ## Quick start
 
 ```powershell

@@ -11,6 +11,7 @@ from . import __version__
 from .drift import drift, format_drift
 from .engine import run_score, today_iso
 from .lang import ForkError, load_catalog, parse
+from . import accel
 from .morph import Morph, scan
 from .report import as_json, html_report, markdown, sarif, terminal
 from .seal import seal_payload, verify_seal
@@ -211,6 +212,67 @@ def cmd_show(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_bench(args: argparse.Namespace) -> int:
+    """Compare Python vs Rust morph scan timings."""
+    import time
+    from .morph import _scan_python, IGNORE_DIRS
+
+    root = os.path.abspath(args.root)
+    cat, _ = load_catalog(root, args.catalog)
+    ignore = cat.setting("ignore")
+    if isinstance(ignore, str):
+        ignore_dirs = set(IGNORE_DIRS) | {p.strip() for p in ignore.split(",") if p.strip()}
+    elif isinstance(ignore, list):
+        ignore_dirs = set(IGNORE_DIRS) | set(ignore)
+    else:
+        ignore_dirs = set(IGNORE_DIRS)
+
+    rounds = max(1, args.rounds)
+    # warm
+    _scan_python(root, ignore_dirs)
+    t0 = time.perf_counter()
+    for _ in range(rounds):
+        py = _scan_python(root, ignore_dirs)
+    py_ms = (time.perf_counter() - t0) * 1000 / rounds
+
+    info = accel.probe()
+    rust_ms = None
+    rust_files = None
+    if info.get("ok"):
+        # warm native
+        scan(root, ignore=ignore_dirs)
+        t1 = time.perf_counter()
+        for _ in range(rounds):
+            rs = scan(root, ignore=ignore_dirs)
+        rust_ms = (time.perf_counter() - t1) * 1000 / rounds
+        rust_files = len(rs.paths)
+
+    payload = {
+        "root": root,
+        "rounds": rounds,
+        "python_ms": round(py_ms, 3),
+        "python_files": len(py.paths),
+        "rust_available": bool(info.get("ok")),
+        "rust_version": info.get("version"),
+        "rust_ms": None if rust_ms is None else round(rust_ms, 3),
+        "rust_files": rust_files,
+        "speedup": None if not rust_ms else round(py_ms / rust_ms, 2),
+        "note": "Benchmarks morph scan only (tree walk + AST enrich). Not an audit PASS.",
+    }
+    if args.format == "json":
+        print(as_json(payload))
+    else:
+        print(f"BENCH     rounds={rounds}  root={root}")
+        print(f"python    {payload['python_ms']:.3f} ms  files={payload['python_files']}")
+        if payload["rust_available"]:
+            print(f"rust      {payload['rust_ms']:.3f} ms  files={payload['rust_files']}  "
+                  f"speedup={payload['speedup']}x  ver={payload['rust_version']}")
+        else:
+            print(f"rust      unavailable ({info.get('error')})")
+        print(payload["note"])
+    return 0
+
+
 def cmd_freeze(args: argparse.Namespace) -> int:
     """Freeze morphometry snapshot for offline / regression scoring."""
     root = os.path.abspath(args.root)
@@ -315,7 +377,11 @@ Catalog
   setting contested_at = 5
   A `forks/` directory of *.forkcast files merges into one catalog.
 
-Commands: init | add | rank | freeze | drift | history | show | verify | explain | selftest
+Commands: init | add | rank | freeze | bench | drift | history | show | verify | explain | selftest
+
+Optional Rust accel (tree walk / glob / text search): build with
+  pip install maturin && maturin develop --release -m native/pyproject.toml
+Python fallback always works without Rust.
 
 Statuses: emerging | contending | fading | expired
 
@@ -370,6 +436,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--with-texts", action="store_true",
                    help="embed file texts (needed for text_* clauses offline)")
     s.set_defaults(func=cmd_freeze)
+
+    s = sub.add_parser("bench", help="benchmark python vs rust morph scan")
+    s.add_argument("--rounds", type=int, default=5)
+    s.add_argument("--format", choices=("text", "json"), default="text")
+    s.set_defaults(func=cmd_bench)
 
     s = sub.add_parser("drift", help="compare current scores to a previous seal")
     s.add_argument("--against", default=None, help="previous seal path")
