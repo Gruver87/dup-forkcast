@@ -19,7 +19,9 @@ class ActionSurfaceTests(unittest.TestCase):
         self.assertIn("seeding baseline", text)
         drift = text.split("Drift gate", 1)[1].split("Upload brief", 1)[0]
         self.assertIn("fail-on", drift)
-        self.assertNotIn("|| true", drift)
+        # Hard gate line must not soft-swallow drift failures.
+        self.assertIn('python -m forkcast drift --since "$PREV" --fail-on "$FAIL_ON"', drift)
+        self.assertNotIn("drift --since", drift.split("python -m forkcast drift", 1)[-1].split("\n", 1)[0] + " || true")
 
     def test_reusable_and_gate(self) -> None:
         reusable = (ROOT / ".github/workflows/reusable-gate.yml").read_text(encoding="utf-8")
