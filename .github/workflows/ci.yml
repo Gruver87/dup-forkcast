@@ -16,8 +16,8 @@ jobs:
         os: [ubuntu-latest, windows-latest]
         python-version: ["3.11", "3.12", "3.13"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install
@@ -28,5 +28,11 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Dogfood rank --strict
         run: python -m forkcast rank --strict --format text
+      - name: Freeze + rank against freeze
+        run: |
+          python -m forkcast freeze
+          python -m forkcast rank --freeze .forkcast/morph-freeze.json --dry-run --format text
+      - name: SARIF smoke
+        run: python -m forkcast rank --dry-run --format sarif --out .forkcast/rank.sarif
       - name: Selftest
         run: python -m forkcast selftest

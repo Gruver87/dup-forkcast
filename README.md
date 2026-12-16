@@ -23,7 +23,10 @@ forkcast rank
 forkcast rank --strict
 forkcast drift
 forkcast history
+forkcast freeze
+forkcast rank --freeze .forkcast/morph-freeze.json --dry-run
 forkcast rank --format html --out .forkcast/report.html
+forkcast rank --format sarif --out .forkcast/rank.sarif
 forkcast show pure_morphometry
 forkcast verify
 forkcast explain

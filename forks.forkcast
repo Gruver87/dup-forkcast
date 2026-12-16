@@ -12,9 +12,14 @@ fork pure_morphometry {
     claim: "Morphometry engine stays free of CLI/report imports"
     require_present: ["forkcast/morph.py", "forkcast/engine.py", "forkcast/lang.py"]
     require_absent: ["vendor/**", "third_party/**", "integrations/**"]
+    prefer_path: ["forkcast/seal.py", "forkcast/drift.py"]
     forbid_edge: { from: ["forkcast/morph.py", "forkcast/engine.py", "forkcast/lang.py"], to: ["forkcast/cli.py", "forkcast/report.py"] }
     prefer_symbol: ["scan", "score_fork", "parse", "rank"]
     avoid_symbol: ["requests", "numpy", "pandas"]
+    text_absent: { scope: ["forkcast/**/*.py"], pattern: "shell\\s*=\\s*True" }
+    text_present: { scope: ["forkcast/__init__.py"], pattern: "__version__" }
+    min_matches: { pattern: "forkcast/*.py", count: 6 }
+    max_matches: { pattern: "vendor/**", count: 0 }
     realize_at: 70
 }
 

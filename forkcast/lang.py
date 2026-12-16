@@ -89,6 +89,18 @@ class EdgeRule:
 
 
 @dataclass
+class TextRule:
+    scope: List[str]
+    pattern: str
+
+
+@dataclass
+class CountRule:
+    pattern: str
+    count: int
+
+
+@dataclass
 class Fork:
     id: str
     line: int = 0
@@ -98,9 +110,15 @@ class Fork:
     owner: str = ""
     require_present: List[str] = field(default_factory=list)
     require_absent: List[str] = field(default_factory=list)
+    prefer_path: List[str] = field(default_factory=list)
     forbid_edge: List[EdgeRule] = field(default_factory=list)
+    require_edge: List[EdgeRule] = field(default_factory=list)
     prefer_symbol: List[str] = field(default_factory=list)
     avoid_symbol: List[str] = field(default_factory=list)
+    text_absent: List[TextRule] = field(default_factory=list)
+    text_present: List[TextRule] = field(default_factory=list)
+    min_matches: List[CountRule] = field(default_factory=list)
+    max_matches: List[CountRule] = field(default_factory=list)
     realize_at: float = 80.0
 
     def to_dict(self) -> Dict[str, Any]:
@@ -109,9 +127,15 @@ class Fork:
             "claim": self.claim, "owner": self.owner,
             "require_present": self.require_present,
             "require_absent": self.require_absent,
+            "prefer_path": self.prefer_path,
             "forbid_edge": [{"from": e.frm, "to": e.to} for e in self.forbid_edge],
+            "require_edge": [{"from": e.frm, "to": e.to} for e in self.require_edge],
             "prefer_symbol": self.prefer_symbol,
             "avoid_symbol": self.avoid_symbol,
+            "text_absent": [{"scope": t.scope, "pattern": t.pattern} for t in self.text_absent],
+            "text_present": [{"scope": t.scope, "pattern": t.pattern} for t in self.text_present],
+            "min_matches": [{"pattern": c.pattern, "count": c.count} for c in self.min_matches],
+            "max_matches": [{"pattern": c.pattern, "count": c.count} for c in self.max_matches],
             "realize_at": self.realize_at,
         }
 
@@ -222,14 +246,16 @@ class _Parser:
             key = self.name()
             if not (self.accept("punct", ":") or self.accept("punct", "=")):
                 raise self.error(f"expected ':' after '{key}'")
-            if key in out and key not in ("forbid_edge",):
-                # forbid_edge may repeat — collect as list below
-                if key != "forbid_edge":
-                    raise self.error(f"duplicate key '{key}'")
+            repeatable = {
+                "forbid_edge", "require_edge", "text_absent", "text_present",
+                "min_matches", "max_matches",
+            }
+            if key in out and key not in repeatable:
+                raise self.error(f"duplicate key '{key}'")
             val = self.value()
-            if key == "forbid_edge":
-                out.setdefault("forbid_edge", [])
-                out["forbid_edge"].append(val)
+            if key in repeatable:
+                out.setdefault(key, [])
+                out[key].append(val)
             else:
                 out[key] = val
             self.accept("punct", ",")
@@ -246,14 +272,50 @@ def _as_str_list(value: Any) -> List[str]:
     raise ForkError(f"expected string list, got {value!r}")
 
 
-def _edge_rule(raw: Any) -> EdgeRule:
+def _edge_rule(raw: Any, label: str = "edge") -> EdgeRule:
     if not isinstance(raw, dict):
-        raise ForkError("forbid_edge must be { from: [...], to: [...] }")
+        raise ForkError(f"{label} must be {{ from: [...], to: [...] }}")
     frm = raw.get("from") or raw.get("frm")
     to = raw.get("to")
     if frm is None or to is None:
-        raise ForkError("forbid_edge needs 'from' and 'to'")
+        raise ForkError(f"{label} needs 'from' and 'to'")
     return EdgeRule(_as_str_list(frm), _as_str_list(to))
+
+
+def _text_rule(raw: Any, label: str = "text") -> TextRule:
+    if not isinstance(raw, dict):
+        raise ForkError(f"{label} must be {{ scope: [...], pattern: \"...\" }}")
+    scope = raw.get("scope")
+    pattern = raw.get("pattern")
+    if scope is None or not isinstance(pattern, str) or not pattern:
+        raise ForkError(f"{label} needs scope and pattern string")
+    try:
+        re.compile(pattern)
+    except re.error as exc:
+        raise ForkError(f"{label} invalid regex: {exc}")
+    return TextRule(_as_str_list(scope), pattern)
+
+
+def _count_rule(raw: Any, label: str = "count") -> CountRule:
+    if not isinstance(raw, dict):
+        raise ForkError(f"{label} must be {{ pattern: \"...\", count: N }}")
+    pattern = raw.get("pattern")
+    count = raw.get("count")
+    if not isinstance(pattern, str) or not pattern:
+        raise ForkError(f"{label} needs pattern string")
+    if isinstance(count, float) and count.is_integer():
+        count = int(count)
+    if not isinstance(count, int) or count < 0:
+        raise ForkError(f"{label} count must be a non-negative integer")
+    return CountRule(pattern, count)
+
+
+def _as_rule_list(raw: Any) -> List[Any]:
+    if raw is None:
+        return []
+    if isinstance(raw, list):
+        return raw
+    return [raw]
 
 
 def parse(src: str, path: str = "<forkcast>") -> Catalog:
@@ -277,10 +339,12 @@ def parse(src: str, path: str = "<forkcast>") -> Catalog:
                 raise ForkError(f"duplicate fork '{fid}'", tok.line, path)
             seen.add(fid)
             opts = parser.body()
-            edges_raw = opts.pop("forbid_edge", [])
-            if isinstance(edges_raw, dict):
-                edges_raw = [edges_raw]
-            edges = [_edge_rule(e) for e in edges_raw]
+            forbid = [_edge_rule(e, "forbid_edge") for e in _as_rule_list(opts.pop("forbid_edge", []))]
+            require_e = [_edge_rule(e, "require_edge") for e in _as_rule_list(opts.pop("require_edge", []))]
+            t_abs = [_text_rule(e, "text_absent") for e in _as_rule_list(opts.pop("text_absent", []))]
+            t_pre = [_text_rule(e, "text_present") for e in _as_rule_list(opts.pop("text_present", []))]
+            mins = [_count_rule(e, "min_matches") for e in _as_rule_list(opts.pop("min_matches", []))]
+            maxs = [_count_rule(e, "max_matches") for e in _as_rule_list(opts.pop("max_matches", []))]
             weight = opts.pop("weight", 1.0)
             realize = opts.pop("realize_at", 80)
             fork = Fork(
@@ -292,9 +356,15 @@ def parse(src: str, path: str = "<forkcast>") -> Catalog:
                 owner=str(opts.pop("owner", "")),
                 require_present=_as_str_list(opts.pop("require_present", [])),
                 require_absent=_as_str_list(opts.pop("require_absent", [])),
-                forbid_edge=edges,
+                prefer_path=_as_str_list(opts.pop("prefer_path", [])),
+                forbid_edge=forbid,
+                require_edge=require_e,
                 prefer_symbol=_as_str_list(opts.pop("prefer_symbol", [])),
                 avoid_symbol=_as_str_list(opts.pop("avoid_symbol", [])),
+                text_absent=t_abs,
+                text_present=t_pre,
+                min_matches=mins,
+                max_matches=maxs,
                 realize_at=float(realize),
             )
             if opts:

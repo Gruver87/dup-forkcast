@@ -11,7 +11,8 @@ from . import __version__
 from .drift import drift, format_drift
 from .engine import run_score, today_iso
 from .lang import ForkError, load_catalog, parse
-from .report import as_json, html_report, markdown, terminal
+from .morph import Morph, scan
+from .report import as_json, html_report, markdown, sarif, terminal
 from .seal import seal_payload, verify_seal
 
 
@@ -79,7 +80,12 @@ def cmd_init(args: argparse.Namespace) -> int:
 
 def cmd_rank(args: argparse.Namespace) -> int:
     root = os.path.abspath(args.root)
-    result = run_score(root, catalog=args.catalog, today=args.today)
+    morph = None
+    if args.freeze:
+        fpath = args.freeze if os.path.isabs(args.freeze) else os.path.join(root, args.freeze)
+        with open(fpath, "r", encoding="utf-8") as fh:
+            morph = Morph.from_freeze(json.load(fh))
+    result = run_score(root, catalog=args.catalog, today=args.today, morph=morph)
     seal = seal_payload(result)
     if not args.dry_run:
         os.makedirs(os.path.join(root, ".forkcast"), exist_ok=True)
@@ -95,6 +101,8 @@ def cmd_rank(args: argparse.Namespace) -> int:
         text = markdown(result)
     elif args.format == "html":
         text = html_report(result, seal)
+    elif args.format == "sarif":
+        text = sarif(result)
     else:
         text = terminal(result, limit_evidence=args.evidence)
 
@@ -203,6 +211,30 @@ def cmd_show(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_freeze(args: argparse.Namespace) -> int:
+    """Freeze morphometry snapshot for offline / regression scoring."""
+    root = os.path.abspath(args.root)
+    cat, _ = load_catalog(root, args.catalog)
+    ignore = cat.setting("ignore")
+    if isinstance(ignore, str):
+        ignore = [p.strip() for p in ignore.split(",") if p.strip()]
+    elif not isinstance(ignore, list):
+        ignore = None
+    morph = scan(root, ignore=ignore)
+    payload = morph.to_freeze(with_texts=bool(args.with_texts))
+    payload["day"] = args.today or today_iso()
+    payload["catalog"] = cat.name
+    out = args.out or os.path.join(root, ".forkcast", "morph-freeze.json")
+    if not os.path.isabs(out):
+        out = os.path.join(root, out)
+    os.makedirs(os.path.dirname(out) or root, exist_ok=True)
+    with open(out, "w", encoding="utf-8") as fh:
+        fh.write(as_json(payload) + "\n")
+    print(f"froze morph sha={payload['sha']} files={payload['stats']['files']} "
+          f"texts={'yes' if args.with_texts else 'no'} -> {out}")
+    return 0
+
+
 def cmd_history(args: argparse.Namespace) -> int:
     root = os.path.abspath(args.root)
     hist = os.path.join(root, ".forkcast", "history")
@@ -267,21 +299,23 @@ Clauses
   require_present   paths/globs that must exist for this future
   require_absent    negative space — must stay empty
   forbid_edge       import edges that must not appear (from/to globs)
+  require_edge      import edges that must exist
+  prefer_path       soft path presence
   prefer_symbol     symbols the future wants to see
   avoid_symbol      symbols that contradict the future
+  text_absent       regex must not appear in scoped files
+  text_present      regex must appear in scoped files
+  min_matches / max_matches   path-count gates
   horizon           ISO date; unrealized past horizon => status expired
   realize_at        score threshold for status emerging
   weight            multiplies score for ranking
 
 Catalog
-  setting ignore = ["examples", "tests"]   # extra directory names to skip
+  setting ignore = ["examples", "tests"]
+  setting contested_at = 5
   A `forks/` directory of *.forkcast files merges into one catalog.
 
-Catalog settings
-  setting ignore = ["examples", "tests"]
-  setting contested_at = 5     # spread below this => contested leadership
-
-Commands: init | add | rank | drift | history | show | verify | explain | selftest
+Commands: init | add | rank | freeze | drift | history | show | verify | explain | selftest
 
 Statuses: emerging | contending | fading | expired
 
@@ -322,13 +356,20 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(func=cmd_add)
 
     s = sub.add_parser("rank", help="score and rank all forks")
-    s.add_argument("--format", choices=("text", "json", "md", "html"), default="text")
+    s.add_argument("--format", choices=("text", "json", "md", "html", "sarif"), default="text")
     s.add_argument("--out", default=None)
     s.add_argument("--evidence", type=int, default=4)
     s.add_argument("--dry-run", action="store_true")
+    s.add_argument("--freeze", default=None, help="score against a frozen morph snapshot")
     s.add_argument("--strict", action="store_true",
                    help="exit 1 if any fork is expired unrealized")
     s.set_defaults(func=cmd_rank)
+
+    s = sub.add_parser("freeze", help="freeze morphometry snapshot")
+    s.add_argument("--out", default=None)
+    s.add_argument("--with-texts", action="store_true",
+                   help="embed file texts (needed for text_* clauses offline)")
+    s.set_defaults(func=cmd_freeze)
 
     s = sub.add_parser("drift", help="compare current scores to a previous seal")
     s.add_argument("--against", default=None, help="previous seal path")

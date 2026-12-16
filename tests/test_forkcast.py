@@ -174,6 +174,44 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("HISTORY", buf.getvalue())
 
+    def test_freeze_sarif_and_new_clauses(self) -> None:
+        from forkcast.cli import main
+        from forkcast.lang import parse
+
+        src = '''catalog "x"
+fork t {
+  prefer_path: ["a.py"]
+  text_absent: { scope: ["**/*.py"], pattern: "EVAL_BANANA" }
+  min_matches: { pattern: "**/*.py", count: 1 }
+  max_matches: { pattern: "nope/**", count: 0 }
+  realize_at: 50
+}
+'''
+        cat = parse(src)
+        self.assertEqual(len(cat.forks[0].text_absent), 1)
+        self.assertEqual(cat.forks[0].min_matches[0].count, 1)
+
+        freeze = os.path.join(ROOT, ".forkcast", "morph-freeze.json")
+        buf = StringIO()
+        with redirect_stdout(buf):
+            code = main(["--root", ROOT, "freeze", "--out", freeze])
+        self.assertEqual(code, 0, buf.getvalue())
+
+        buf = StringIO()
+        with redirect_stdout(buf):
+            code = main(["--root", ROOT, "rank", "--freeze", freeze, "--dry-run"])
+        self.assertEqual(code, 0, buf.getvalue())
+        self.assertIn("pure_morphometry", buf.getvalue())
+
+        sarif_out = os.path.join(ROOT, ".forkcast", "rank.sarif")
+        buf = StringIO()
+        with redirect_stdout(buf):
+            code = main(["--root", ROOT, "rank", "--dry-run", "--format", "sarif", "--out", sarif_out])
+        self.assertEqual(code, 0)
+        with open(sarif_out, encoding="utf-8") as fh:
+            payload = json.load(fh)
+        self.assertEqual(payload["version"], "2.1.0")
+
 
 if __name__ == "__main__":
     unittest.main()

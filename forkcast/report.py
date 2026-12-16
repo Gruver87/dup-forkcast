@@ -65,6 +65,60 @@ def markdown(result: Dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def sarif(result: Dict[str, Any]) -> str:
+    """Emit SARIF 2.1.0 where failing clauses become results (CI annotations)."""
+    rules = {}
+    results = []
+    for fork in result.get("forks") or []:
+        fid = fork.get("id") or "fork"
+        for ev in fork.get("evidence") or []:
+            if ev.get("ok"):
+                continue
+            kind = str(ev.get("kind") or "clause")
+            rid = f"{fid}/{kind}"
+            if rid not in rules:
+                rules[rid] = {
+                    "id": rid,
+                    "name": rid,
+                    "shortDescription": {"text": f"Forkcast clause {kind} on {fid}"},
+                    "fullDescription": {"text": str(ev.get("detail") or kind)},
+                    "defaultConfiguration": {"level": "warning"},
+                }
+            results.append({
+                "ruleId": rid,
+                "level": "warning",
+                "message": {"text": f"[{fid}] {ev.get('detail')}"},
+                "properties": {
+                    "fork": fid,
+                    "status": fork.get("status"),
+                    "score": fork.get("score"),
+                    "kind": kind,
+                },
+            })
+    payload = {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [{
+            "tool": {
+                "driver": {
+                    "name": "forkcast",
+                    "informationUri": "https://github.com/Gruver87/dup-forkcast",
+                    "rules": list(rules.values()),
+                }
+            },
+            "results": results,
+            "properties": {
+                "catalog": result.get("catalog"),
+                "leader": result.get("leader"),
+                "day": result.get("day"),
+                "morph_sha": result.get("morph_sha"),
+                "note": result.get("note"),
+            },
+        }],
+    }
+    return as_json(payload)
+
+
 def html_report(result: Dict[str, Any], seal: Dict[str, Any] | None = None) -> str:
     morph = result.get("morph") or {}
     rows = []

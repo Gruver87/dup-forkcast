@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.3 — 2026-12-16
+
+- New clauses: `prefer_path`, `require_edge`, `text_absent`, `text_present`,
+  `min_matches`, `max_matches`
+- Stronger relative-import resolution in morphometry
+- `forkcast freeze` (+ `--with-texts`) and `rank --freeze`
+- `rank --format sarif` for CI annotations
+- CI: checkout@v5 / setup-python@v6; freeze+SARIF smoke jobs
+
 ## 0.1.2 — 2026-12-16
 
 - `rank --format html`

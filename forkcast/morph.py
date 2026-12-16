@@ -6,7 +6,7 @@ import hashlib
 import os
 import re
 from dataclasses import dataclass, field
-from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 TEXT_EXT = {".py", ".pyi", ".js", ".ts", ".tsx", ".go", ".rs", ".java", ".md", ".toml", ".json"}
 IGNORE_DIRS = {".git", ".forkcast", "__pycache__", ".venv", "venv", "node_modules",
@@ -87,8 +87,11 @@ class Morph:
     symbols: Set[str] = field(default_factory=set)
     edges: List[ImportEdge] = field(default_factory=list)
     modules: Dict[str, str] = field(default_factory=dict)
+    frozen_sha: str = ""
 
     def sha(self) -> str:
+        if self.frozen_sha:
+            return self.frozen_sha
         h = hashlib.sha1()
         for p in sorted(self.paths):
             h.update(p.encode())
@@ -103,6 +106,40 @@ class Morph:
             "edges": len(self.edges),
             "loc": sum(text.count("\n") + 1 for text in self.files.values() if text),
         }
+
+    def to_freeze(self, with_texts: bool = False) -> Dict[str, Any]:
+        payload: Dict[str, Any] = {
+            "format": "forkcast-morph/1",
+            "root": self.root,
+            "sha": self.sha(),
+            "stats": self.stats(),
+            "paths": sorted(self.paths),
+            "symbols": sorted(self.symbols),
+            "modules": dict(sorted(self.modules.items())),
+            "edges": [
+                {"src": e.src, "dst": e.dst, "lineno": e.lineno, "module": e.module}
+                for e in sorted(self.edges, key=lambda x: (x.src, x.dst, x.lineno))
+            ],
+            "with_texts": bool(with_texts),
+        }
+        if with_texts:
+            payload["files"] = {p: self.files[p] for p in sorted(self.files)}
+        return payload
+
+    @classmethod
+    def from_freeze(cls, payload: Dict[str, Any], texts: Optional[Dict[str, str]] = None) -> "Morph":
+        morph = cls(root=str(payload.get("root") or ""))
+        morph.paths = set(payload.get("paths") or [])
+        morph.symbols = set(payload.get("symbols") or [])
+        morph.modules = dict(payload.get("modules") or {})
+        morph.files = dict(payload.get("files") or texts or {})
+        morph.frozen_sha = str(payload.get("sha") or "")
+        for raw in payload.get("edges") or []:
+            morph.edges.append(ImportEdge(
+                str(raw.get("src") or ""), str(raw.get("dst") or ""),
+                int(raw.get("lineno") or 0), str(raw.get("module") or ""),
+            ))
+        return morph
 
 
 def _module_name(rel: str) -> str:
@@ -123,22 +160,34 @@ def _walk_symbols(tree: ast.AST) -> List[str]:
 
 
 def _imports(tree: ast.Module, module: str) -> List[Tuple[str, int]]:
-    pkg = module.rpartition(".")[0] if module else ""
+    """Resolve absolute and relative imports to dotted module candidates."""
+    pkg_parts = module.split(".")[:-1] if module else []
     out: List[Tuple[str, int]] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
                 out.append((alias.name, node.lineno))
         elif isinstance(node, ast.ImportFrom):
-            base = pkg
             if node.level:
-                parts = base.split(".") if base else []
                 up = node.level - 1
-                if up:
-                    parts = parts[:-up] if up <= len(parts) else []
-                base = ".".join(parts)
+                if up > len(pkg_parts):
+                    base_parts: List[str] = []
+                else:
+                    base_parts = pkg_parts[: len(pkg_parts) - up]
+                base = ".".join(base_parts)
+            else:
+                base = ""
             full = ".".join(x for x in (base, node.module or "") if x)
-            out.append((full, node.lineno))
+            if full:
+                out.append((full, node.lineno))
+            elif node.names:
+                # from . import name  -> package itself + child
+                for alias in node.names:
+                    if alias.name == "*":
+                        continue
+                    cand = ".".join(x for x in (base, alias.name) if x)
+                    if cand:
+                        out.append((cand, node.lineno))
     return out
 
 
@@ -210,3 +259,26 @@ def any_path_matches(morph: Morph, patterns: Sequence[str]) -> bool:
 
 def edges_matching(morph: Morph, frm: Sequence[str], to: Sequence[str]) -> List[ImportEdge]:
     return [e for e in morph.edges if match_any(e.src, frm) and match_any(e.dst, to)]
+
+
+def text_hits(morph: Morph, scope: Sequence[str], pattern: str) -> List[Tuple[str, int]]:
+    """Return (path, lineno) for regex matches within scoped files."""
+    rx = re.compile(pattern, re.MULTILINE)
+    hits: List[Tuple[str, int]] = []
+    for path in paths_matching(morph, scope):
+        text = morph.files.get(path)
+        if text is None:
+            continue
+        for m in rx.finditer(text):
+            lineno = text.count("\n", 0, m.start()) + 1
+            hits.append((path, lineno))
+            if len(hits) >= 50:
+                return hits
+    return hits
+
+
+def has_symbol(morph: Morph, name: str) -> bool:
+    if name in morph.symbols:
+        return True
+    suffix = "::" + name
+    return any(s == name or s.endswith(suffix) for s in morph.symbols)
