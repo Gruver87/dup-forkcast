@@ -8,7 +8,7 @@ Optional ship cut from the post-0.4.1 backlog:
   `.github/workflows/reusable-gate.yml` (PR brief comment upsert)
 - PyPI OIDC workflow + `docs/PYPI.md` (manual Run workflow until Trusted Publisher;
   tag auto-upload disabled — account not registered yet)
-- Native wheels: ubuntu / windows / macos × CPython 3.11–3.13
+- Native wheels: ubuntu / windows × CPython 3.11–3.13 (no macOS)
 - Dashboard: full EN/RU labels on all tabs; short root path in subtitle
 - Install docs prefer PyPI; CI one-liner documented in README / release notes
 

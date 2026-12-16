@@ -37,7 +37,9 @@ class ActionSurfaceTests(unittest.TestCase):
 
     def test_release_native_matrix(self) -> None:
         text = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
-        self.assertIn("macos-latest", text)
+        self.assertIn("ubuntu-latest", text)
+        self.assertIn("windows-latest", text)
+        self.assertNotIn("macos-latest", text)
         self.assertIn('"3.11"', text)
         self.assertIn('"3.12"', text)
 

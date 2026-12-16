@@ -38,7 +38,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # Windows + Linux only (no macOS runners in this project).
+        os: [ubuntu-latest, windows-latest]
         python: ["3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v5
@@ -132,7 +133,7 @@ jobs:
             ```
 
             Optional Rust accel: install matching `forkcast_native-*.whl` from this release
-            (manylinux / win_amd64 / macos · CPython 3.11–3.13).
+            (manylinux / win_amd64 · CPython 3.11–3.13).
 
             ## CI one-liner
 
