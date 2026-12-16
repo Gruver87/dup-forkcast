@@ -9,6 +9,8 @@ Ship cut: remaining trust tools + bilingual dashboard + showcase screenshots.
 - Dashboard: EN/RU toggle, brief, determinism/parity pills, catalog hash
 - API: `/api/determinism`, `/api/parity`, `/api/export?format=brief`
 - `docs/console/console-{en,ru}.png` + `docs/CONSOLE.md` showcase shots
+- Release workflow: collect native wheels from `native/target/wheels` only
+  (Windows self-copy fix)
 
 ## 0.4.0 — 2026-12-16
 

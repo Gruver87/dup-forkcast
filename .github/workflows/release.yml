@@ -54,16 +54,17 @@ jobs:
         if: runner.os != 'Windows'
         run: |
           mkdir -p native-out
-          find . -name 'forkcast_native-*.whl' -exec cp {} native-out/ \;
+          cp native/target/wheels/forkcast_native-*.whl native-out/
           ls -la native-out
       - name: Collect wheel (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force native-out | Out-Null
-          Get-ChildItem -Recurse -Filter "forkcast_native-*.whl" | ForEach-Object {
-            Copy-Item $_.FullName native-out/
-          }
+          # Copy from maturin output only — recursive Find can hit native-out and self-copy.
+          $wheels = Get-ChildItem -Path native\target\wheels -Filter "forkcast_native-*.whl" -ErrorAction Stop
+          if (-not $wheels) { throw "no forkcast_native wheel under native/target/wheels" }
+          $wheels | ForEach-Object { Copy-Item $_.FullName native-out\ -Force }
           Get-ChildItem native-out
       - uses: actions/upload-artifact@v4
         with:
