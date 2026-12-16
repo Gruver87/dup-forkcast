@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forkcast Dashboard</title>
+<style>
+  :root {
+    --bg: #0e1116;
+    --panel: #161b22;
+    --line: #2a3340;
+    --text: #e6edf3;
+    --muted: #8b9bb0;
+    --accent: #3dd6c6;
+    --warn: #e3b341;
+    --bad: #f85149;
+    --ok: #3fb950;
+    --font: "IBM Plex Mono", "Cascadia Code", "SF Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    background:
+      radial-gradient(1200px 600px at 10% -10%, #1a2838 0%, transparent 55%),
+      radial-gradient(900px 500px at 100% 0%, #14221f 0%, transparent 50%),
+      var(--bg);
+    color: var(--text); font: 14px/1.45 var(--font);
+  }
+  header {
+    padding: 1.25rem 1.5rem 0.75rem;
+    border-bottom: 1px solid var(--line);
+    display: flex; flex-wrap: wrap; gap: 1rem; align-items: baseline; justify-content: space-between;
+  }
+  h1 { margin: 0; font-size: 1.15rem; letter-spacing: 0.04em; }
+  h1 span { color: var(--accent); }
+  .meta { color: var(--muted); font-size: 12px; }
+  main {
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr;
+    gap: 1rem;
+    padding: 1rem 1.5rem 2rem;
+  }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+  .panel {
+    background: color-mix(in srgb, var(--panel) 92%, transparent);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1rem;
+  }
+  .panel h2 { margin: 0 0 0.75rem; font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .leader {
+    font-size: 1.6rem; margin: 0.2rem 0 0.5rem;
+  }
+  .bar {
+    height: 8px; border-radius: 999px; background: #222a35; overflow: hidden; margin: 0.35rem 0 0.75rem;
+  }
+  .bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), #5b8def); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 0.45rem 0.35rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  .status { font-size: 12px; }
+  .emerging { color: var(--ok); }
+  .contending { color: var(--warn); }
+  .fading, .expired { color: var(--bad); }
+  .pill {
+    display: inline-block; padding: 0.15rem 0.5rem; border-radius: 999px;
+    border: 1px solid var(--line); color: var(--muted); font-size: 11px;
+  }
+  .pill.on { border-color: var(--accent); color: var(--accent); }
+  .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem; }
+  button {
+    background: #21262d; color: var(--text); border: 1px solid var(--line);
+    border-radius: 8px; padding: 0.45rem 0.75rem; font: inherit; cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  pre {
+    margin: 0; white-space: pre-wrap; word-break: break-word;
+    color: var(--muted); font-size: 12px; max-height: 280px; overflow: auto;
+  }
+  .claim { color: var(--muted); font-size: 12px; margin-top: 0.15rem; }
+  footer { padding: 0 1.5rem 1.5rem; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>FORK<span>CAST</span></h1>
+    <div class="meta" id="subtitle">loading…</div>
+  </div>
+  <div class="meta" id="clock"></div>
+</header>
+<main>
+  <section class="panel">
+    <h2>Ranking</h2>
+    <div class="leader" id="leader">—</div>
+    <div class="meta" id="spread"></div>
+    <div class="bar"><i id="leaderBar" style="width:0%"></i></div>
+    <div class="actions">
+      <button type="button" id="btnRefresh">Refresh</button>
+      <button type="button" id="btnRank">Re-rank + seal</button>
+      <span class="pill" id="enginePill">engine</span>
+      <span class="pill" id="contestPill">contest</span>
+    </div>
+    <table>
+      <thead><tr><th>fork</th><th>score</th><th>w</th><th>status</th></tr></thead>
+      <tbody id="forkRows"></tbody>
+    </table>
+  </section>
+  <section class="panel">
+    <h2>Drift / History / Doctor</h2>
+    <div id="driftBox" class="meta">—</div>
+    <h2 style="margin-top:1.25rem">Recent seals</h2>
+    <table>
+      <thead><tr><th>day</th><th>leader</th><th>spread</th><th>seal</th></tr></thead>
+      <tbody id="histRows"></tbody>
+    </table>
+    <h2 style="margin-top:1.25rem">Doctor</h2>
+    <pre id="doctorBox">—</pre>
+  </section>
+</main>
+<footer id="note">Scores measure resemblance — not audit PASS.</footer>
+<script>
+async function get(path) {
+  const r = await fetch(path);
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+async function refresh() {
+  const [status, rank, drift, hist, doctor] = await Promise.all([
+    get('/api/status'), get('/api/rank'), get('/api/drift'), get('/api/history?limit=8'), get('/api/doctor')
+  ]);
+  document.getElementById('subtitle').textContent =
+    `${status.catalog} · ${status.root} · v${status.version}`;
+  document.getElementById('clock').textContent = new Date().toLocaleString();
+  document.getElementById('leader').textContent = rank.leader || '—';
+  document.getElementById('spread').textContent =
+    `spread ${rank.spread} · contested_at ${rank.contested_at} · sha ${rank.morph_sha}`;
+  const top = (rank.forks && rank.forks[0] && rank.forks[0].score) || 0;
+  document.getElementById('leaderBar').style.width = `${Math.max(0, Math.min(100, top))}%`;
+  const eng = document.getElementById('enginePill');
+  eng.textContent = `engine=${rank.morph_engine || 'python'}`;
+  eng.classList.toggle('on', rank.morph_engine === 'rust');
+  const c = document.getElementById('contestPill');
+  c.textContent = rank.contested ? 'CONTESTED' : 'decisive';
+  c.classList.toggle('on', !!rank.contested);
+
+  document.getElementById('forkRows').innerHTML = (rank.forks || []).map(f => `
+    <tr>
+      <td><code>${esc(f.id)}</code><div class="claim">${esc(f.claim || '')}</div></td>
+      <td>${Number(f.score).toFixed(1)}</td>
+      <td>${Number(f.weighted).toFixed(1)}</td>
+      <td class="status ${esc(f.status)}">${esc(f.status)}</td>
+    </tr>`).join('');
+
+  if (drift.error) {
+    document.getElementById('driftBox').textContent = drift.error;
+  } else {
+    document.getElementById('driftBox').innerHTML =
+      `leader ${esc(drift.previous_leader)} → <strong>${esc(drift.leader)}</strong>` +
+      (drift.leader_changed ? ' <span class="expired">(CHANGED)</span>' : '') +
+      `<br>tree ${drift.tree_changed ? 'changed' : 'same'}`;
+  }
+
+  document.getElementById('histRows').innerHTML = (hist.history || []).map(h => `
+    <tr>
+      <td>${esc(h.day)}</td>
+      <td>${esc(h.leader)}</td>
+      <td>${Number(h.spread || 0).toFixed(1)}</td>
+      <td class="${h.seal_ok ? 'emerging' : 'expired'}">${h.seal_ok ? 'OK' : 'BAD'}</td>
+    </tr>`).join('') || '<tr><td colspan="4">no seals yet</td></tr>';
+
+  document.getElementById('doctorBox').textContent = JSON.stringify(doctor, null, 2);
+  document.getElementById('note').textContent = rank.note || '';
+}
+document.getElementById('btnRefresh').onclick = () => refresh().catch(e => alert(e));
+document.getElementById('btnRank').onclick = async () => {
+  await fetch('/api/rank', { method: 'POST' });
+  await refresh();
+};
+refresh().catch(e => {
+  document.getElementById('subtitle').textContent = String(e);
+});
+setInterval(() => refresh().catch(() => {}), 15000);
+</script>
+</body>
+</html>

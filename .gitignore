@@ -12,3 +12,4 @@ target/
 native/target/
 *.pyd
 *.so
+*.zip

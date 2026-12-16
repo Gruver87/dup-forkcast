@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0 — 2026-12-16
+
+Final feature release:
+
+- Live dashboard: `forkcast serve` + JSON API
+- `doctor`, `pack`, `watch`
+- Benefit-first README (no machine-local Install paths)
+- Full command surface for CI + local ops
+
 ## 0.1.4 — 2026-12-16
 
 - Optional Rust accelerator (`forkcast_native`) for tree walk, glob, text search

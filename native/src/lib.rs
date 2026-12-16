@@ -257,6 +257,6 @@ fn forkcast_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(paths_matching, m)?)?;
     m.add_function(wrap_pyfunction!(scan_tree, m)?)?;
     m.add_function(wrap_pyfunction!(text_search, m)?)?;
-    m.add("__version__", "0.1.4")?;
+    m.add("__version__", "0.2.0")?;
     Ok(())
 }

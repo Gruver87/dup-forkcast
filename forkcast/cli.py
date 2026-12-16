@@ -377,10 +377,10 @@ Catalog
   setting contested_at = 5
   A `forks/` directory of *.forkcast files merges into one catalog.
 
-Commands: init | add | rank | freeze | bench | drift | history | show | verify | explain | selftest
+Commands: init | add | rank | freeze | bench | drift | history | doctor | pack |
+          watch | serve | show | verify | explain | selftest
 
-Optional Rust accel (tree walk / glob / text search): build with
-  pip install maturin && maturin develop --release -m native/pyproject.toml
+Optional Rust accel: .\\scripts\\build_native.ps1
 Python fallback always works without Rust.
 
 Statuses: emerging | contending | fading | expired
@@ -388,6 +388,63 @@ Statuses: emerging | contending | fading | expired
 Honesty: a high score means resemblance to a declared future, not PASS / audit.
 """
     print(text)
+    return 0
+
+
+def cmd_doctor(args: argparse.Namespace) -> int:
+    from .doctor import doctor
+
+    report = doctor(os.path.abspath(args.root), args.catalog)
+    if args.format == "json":
+        print(as_json(report))
+    else:
+        print(f"DOCTOR  root={report['root']}  version={report['version']}  "
+              f"{'OK' if report['ok'] else 'ISSUES'}")
+        for c in report["checks"]:
+            mark = "ok" if c["ok"] else "!!"
+            print(f"  [{mark}] {c['name']:<10} {c['detail']}")
+        print(report.get("note") or "")
+    return 0 if report["ok"] else 1
+
+
+def cmd_pack(args: argparse.Namespace) -> int:
+    from .pack import pack_bundle
+
+    out = pack_bundle(os.path.abspath(args.root), args.out, catalog=args.catalog)
+    print(f"packed {out}")
+    return 0
+
+
+def cmd_watch(args: argparse.Namespace) -> int:
+    import time
+
+    root = os.path.abspath(args.root)
+    seconds = max(1, int(args.seconds))
+    print(f"watching {root} every {seconds}s  Ctrl+C to stop")
+    try:
+        while True:
+            code = cmd_rank(argparse.Namespace(
+                root=root, catalog=args.catalog, today=args.today,
+                format="text", out=None, evidence=3, dry_run=False,
+                freeze=None, strict=False,
+            ))
+            if args.strict and code != 0:
+                return code
+            time.sleep(seconds)
+    except KeyboardInterrupt:
+        print("\nstopped")
+        return 0
+
+
+def cmd_serve(args: argparse.Namespace) -> int:
+    from .dashboard import serve
+
+    serve(
+        root=os.path.abspath(args.root),
+        catalog=args.catalog,
+        host=args.host,
+        port=int(args.port),
+    )
     return 0
 
 
@@ -456,6 +513,24 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("show", help="show one fork score as JSON")
     s.add_argument("fork")
     s.set_defaults(func=cmd_show)
+
+    s = sub.add_parser("doctor", help="workspace health check")
+    s.add_argument("--format", choices=("text", "json"), default="text")
+    s.set_defaults(func=cmd_doctor)
+
+    s = sub.add_parser("pack", help="zip catalog + seals into a bundle")
+    s.add_argument("--out", default="forkcast-bundle.zip")
+    s.set_defaults(func=cmd_pack)
+
+    s = sub.add_parser("watch", help="re-rank on an interval")
+    s.add_argument("--seconds", type=int, default=10)
+    s.add_argument("--strict", action="store_true")
+    s.set_defaults(func=cmd_watch)
+
+    s = sub.add_parser("serve", help="open local dashboard + JSON API")
+    s.add_argument("--host", default="127.0.0.1")
+    s.add_argument("--port", type=int, default=8766)
+    s.set_defaults(func=cmd_serve)
 
     s = sub.add_parser("verify", help="verify a seal")
     s.add_argument("seal", nargs="?", default=".forkcast/seal.json")

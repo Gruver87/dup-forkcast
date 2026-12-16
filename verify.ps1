@@ -1,4 +1,4 @@
-# Local verification for dup-forkcast
+﻿# Local verification gate for dup-forkcast 0.2.0
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
@@ -9,8 +9,16 @@ Write-Host "== unittest =="
 python -m unittest discover -s tests -v
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+Write-Host "== doctor =="
+python -m forkcast doctor
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
 Write-Host "== dogfood rank --strict =="
 python -m forkcast rank --strict --format text
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+Write-Host "== pack =="
+python -m forkcast pack --out .forkcast/verify-bundle.zip
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Write-Host "== selftest =="
@@ -21,4 +29,4 @@ Write-Host "== demo =="
 python -m forkcast --root examples/demo rank --dry-run --format text
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-Write-Host "OK: forkcast verify.ps1 green"
+Write-Host "OK: forkcast verify.ps1 green — dashboard: forkcast serve"

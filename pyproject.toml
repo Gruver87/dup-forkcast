@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dup-forkcast"
-version = "0.1.4"
-description = "Rank competing design futures by repository morphometry."
+version = "0.2.0"
+description = "See which architecture your codebase is becoming — scored design futures."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -31,4 +31,4 @@ forkcast = "forkcast.cli:main"
 include = ["forkcast*"]
 
 [tool.setuptools.package-data]
-forkcast = ["py.typed"]
+forkcast = ["py.typed", "web/*"]
