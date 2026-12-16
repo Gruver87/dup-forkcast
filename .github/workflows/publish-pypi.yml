@@ -1,10 +1,21 @@
+# Manual only until PyPI account + Trusted Publisher exist.
+# After registration (see docs/PYPI.md): Actions → Publish to PyPI → Run workflow
+# (optionally with publish=true). Do not re-enable tag auto-upload without publisher.
 name: Publish to PyPI (OIDC)
 
 on:
-  push:
-    tags:
-      - "v*.*.*"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Upload to PyPI (requires Trusted Publisher). false = build+check only"
+        type: boolean
+        required: true
+        default: false
+      tag:
+        description: "Checkout this tag (empty = current default branch)"
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -18,18 +29,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.tag || github.ref }}
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
       - name: Install build tools
         run: python -m pip install --upgrade pip build twine
-      - name: Verify version ↔ tag
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          REF_NAME: ${{ github.ref_name }}
+      - name: Verify version alignment
         run: |
           python - <<'PY'
-          import os, re, sys, tomllib
+          import re, sys, tomllib
           from pathlib import Path
 
           ver = str(tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["version"])
@@ -41,14 +51,10 @@ jobs:
               errors.append(f"__init__.py ({init_ver}) != pyproject ({ver})")
           if f"## {ver} " not in Path("CHANGELOG.md").read_text(encoding="utf-8"):
               errors.append(f"CHANGELOG missing ## {ver}")
-          if os.environ.get("EVENT_NAME") == "push":
-              tag = os.environ.get("REF_NAME", "")
-              if tag != f"v{ver}":
-                  errors.append(f"tag {tag!r} != v{ver}")
           if errors:
               print("\n".join(errors), file=sys.stderr)
               sys.exit(1)
-          print(f"[OK] v{ver}")
+          print(f"[OK] v{ver} — build only unless publish=true")
           PY
       - name: Build
         run: python -m build
@@ -77,7 +83,7 @@ jobs:
   publish-pypi:
     name: Publish to PyPI via OIDC
     needs: build-and-verify
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: inputs.publish == true
     runs-on: ubuntu-latest
     environment:
       name: pypi

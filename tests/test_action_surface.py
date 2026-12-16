@@ -30,6 +30,10 @@ class ActionSurfaceTests(unittest.TestCase):
         text = (ROOT / ".github/workflows/publish-pypi.yml").read_text(encoding="utf-8")
         self.assertIn("pypa/gh-action-pypi-publish", text)
         self.assertIn("id-token: write", text)
+        self.assertIn("workflow_dispatch", text)
+        # No tag auto-upload until Trusted Publisher exists.
+        self.assertNotIn("tags:", text.split("on:")[1].split("jobs:")[0])
+        self.assertTrue((ROOT / "docs/PYPI.md").is_file())
 
     def test_release_native_matrix(self) -> None:
         text = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
