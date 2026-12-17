@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "forkcast": {
+      "command": "C:\\Users\\vovun\\AppData\\Local\\Programs\\Python\\Python313\\Scripts\\forkcast.exe",
+      "args": ["mcp"],
+      "env": {}
+    }
+  }
+}
