@@ -16,13 +16,13 @@ Declare competing design futures in a `.forkcast` catalog. Forkcast scores repos
 
 Optional Rust accelerator speeds tree walk / glob / text search; pure Python always works. CI can gate on drift, contested leadership, catalog hash changes, and scoring determinism.
 
-**v0.4.4** · Docs: [SCORING](docs/SCORING.md) · [DRIFT](docs/DRIFT.md) · [DETERMINISM](docs/DETERMINISM.md) · [CI](docs/CI.md) · [LIMITS](docs/LIMITS.md) · [COMPARE](docs/COMPARE.md)
+**v0.4.5** · Docs: [SCORING](docs/SCORING.md) · [DRIFT](docs/DRIFT.md) · [DETERMINISM](docs/DETERMINISM.md) · [CI](docs/CI.md) · [LIMITS](docs/LIMITS.md) · [COMPARE](docs/COMPARE.md)
 
 ## Install
 
 ```bash
-pip install dup-forkcast
-pip install forkcast-native   # optional Rust accel (win/linux)
+pip install dup-forkcast==0.4.5
+pip install 'dup-forkcast[native]==0.4.5'   # optional matching Rust accel (win/linux)
 forkcast --version
 ```
 
@@ -30,10 +30,12 @@ forkcast --version
 irm https://raw.githubusercontent.com/Gruver87/dup-forkcast/main/scripts/install.ps1 | iex
 ```
 
+Release ritual: [docs/RELEASE.md](docs/RELEASE.md) · PyPI contract: [docs/PYPI.md](docs/PYPI.md)
+
 ## Quick start (≈5 minutes)
 
 ```bash
-pip install dup-forkcast
+pip install dup-forkcast==0.4.5
 forkcast init
 forkcast add --id edge_path --present "src/cache/**" --absent "src/legacy/**" --claim "edge wins"
 forkcast validate --strict
@@ -89,7 +91,7 @@ See [docs/DETERMINISM.md](docs/DETERMINISM.md).
 ## CI / PR comment
 
 ```yaml
-- uses: Gruver87/dup-forkcast@v0.4.4
+- uses: Gruver87/dup-forkcast@v0.4.5
   with:
     comment-pr: true
 ```
@@ -111,6 +113,8 @@ Protocol `2025-11-25` · `forkcast mcp --selftest` · entry point `forkcast-mcp`
   }
 }
 ```
+
+If Cursor does not list `forkcast_*` tools after adding the server: **Reload Window** / restart MCP (Settings → MCP).
 
 ## What Forkcast does **not** do
 

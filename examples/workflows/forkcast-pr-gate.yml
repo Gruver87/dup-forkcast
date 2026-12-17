@@ -1,0 +1,16 @@
+# Copy into your repo as .github/workflows/forkcast.yml
+name: Forkcast gate
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+jobs:
+  gate:
+    uses: Gruver87/dup-forkcast/.github/workflows/reusable-gate.yml@v0.4.5
+    with:
+      comment-pr: true
+    permissions:
+      contents: read
+      pull-requests: write

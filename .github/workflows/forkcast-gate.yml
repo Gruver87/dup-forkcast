@@ -2,12 +2,12 @@
 #
 # Foreign repos — one of:
 #
-#   - uses: Gruver87/dup-forkcast@v0.4.4
+#   - uses: Gruver87/dup-forkcast@v0.4.5
 #     with: { comment-pr: true }
 #
 #   jobs:
 #     forkcast:
-#       uses: Gruver87/dup-forkcast/.github/workflows/reusable-gate.yml@v0.4.4
+#       uses: Gruver87/dup-forkcast/.github/workflows/reusable-gate.yml@v0.4.5
 #       permissions: { contents: read, pull-requests: write }
 #
 name: Forkcast gate

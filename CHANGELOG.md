@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.5 — 2026-12-17
+
+Release-trust cut from DeepSeek + Qwen deliberation (`docs/deliberation/2026-12-17-external-max/`):
+
+- Align `forkcast-native` to **0.4.5**; PyPI native publish uses `skip-existing`
+- Publish workflow verifies core ↔ native version lock; clean-room PyPI smoke after upload
+- `pip install 'dup-forkcast[native]'` pins matching native; doctor tips on skew
+- MCP `--selftest` + README: Cursor reload hint; `docs/RELEASE.md` checklist
+- Example reusable gate workflow under `examples/workflows/`
+
 ## 0.4.4 — 2026-12-17
 
 External-user readiness (docs + MCP, no CLI bloat):

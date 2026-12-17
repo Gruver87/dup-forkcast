@@ -305,6 +305,7 @@ def selftest() -> int:
         f"tools={len(TOOLS)}  demo_leader={sc.get('leader')}  version={__version__}"
     )
     print("Scores = resemblance — not audit PASS.")
+    print("If Cursor does not list forkcast_* tools yet: Reload Window / restart MCP (Settings → MCP).")
     return 0
 
 

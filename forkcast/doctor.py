@@ -31,6 +31,14 @@ def doctor(root: str = ".", catalog: str | None = None, *, ci: bool = False) -> 
     add("accel", True, accel_info.get("engine", "python"), **accel_info)
     if not accel_info.get("ok"):
         tips.append("Optional: build Rust accel with .\\scripts\\build_native.ps1 for faster morph scans.")
+    else:
+        native_ver = str(accel_info.get("version") or "")
+        if native_ver and native_ver not in ("?", __version__) and native_ver != __version__:
+            tips.append(
+                f"forkcast-native {native_ver} != dup-forkcast {__version__}; "
+                f"prefer `pip install 'dup-forkcast[native]=={__version__}'` "
+                f"or `pip install forkcast-native=={__version__}`."
+            )
 
     try:
         cat, path = load_catalog(root, catalog)

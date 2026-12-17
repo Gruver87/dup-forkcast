@@ -1,4 +1,4 @@
-﻿# Local verification gate for dup-forkcast 0.4.4
+﻿# Local verification gate for dup-forkcast 0.4.5
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 

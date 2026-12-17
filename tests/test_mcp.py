@@ -56,7 +56,7 @@ class McpSurfaceTests(unittest.TestCase):
         path = ROOT / "server.json"
         self.assertTrue(path.is_file())
         data = json.loads(path.read_text(encoding="utf-8"))
-        self.assertEqual(data.get("version"), "0.4.4")
+        self.assertEqual(data.get("version"), "0.4.5")
         self.assertIn("dup-forkcast", data.get("description", "").lower() + data.get("name", ""))
 
 

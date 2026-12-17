@@ -1,0 +1,1 @@
+Runner: Ollama qwen2.5:14b @ 127.0.0.1:11434 (DashScope qwen-max unavailable — see qwen-max.error.txt; not swapped to Grok)

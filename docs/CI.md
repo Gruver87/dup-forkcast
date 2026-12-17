@@ -4,7 +4,7 @@
 
 ```yaml
 - uses: actions/checkout@v5
-- uses: Gruver87/dup-forkcast@v0.4.4
+- uses: Gruver87/dup-forkcast@v0.4.5
   with:
     comment-pr: true
     fail-on: "25"
@@ -14,10 +14,14 @@ Needs `permissions: pull-requests: write` on the job/workflow for comments.
 
 ## Reusable workflow
 
+Copy-paste: [`examples/workflows/forkcast-pr-gate.yml`](../examples/workflows/forkcast-pr-gate.yml)
+
 ```yaml
 jobs:
   forkcast:
-    uses: Gruver87/dup-forkcast/.github/workflows/reusable-gate.yml@v0.4.4
+    uses: Gruver87/dup-forkcast/.github/workflows/reusable-gate.yml@v0.4.5
+    with:
+      comment-pr: true
     permissions:
       contents: read
       pull-requests: write

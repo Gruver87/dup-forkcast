@@ -1,0 +1,24 @@
+{
+  "critical_now": [
+    {"id":"C1","title":"Resolve PyPI native wheels version mismatch","why":"The native wheels are still versioned 0.4.3 instead of 0.4.4, causing confusion.","effort":"M","ship_in":"0.4.5"},
+    {"id":"C2","title":"Update outreach documentation","why":"The outreach list in the docs is incomplete; missing Show HN / Reddit posts.","effort":"S","ship_in":"docs"},
+    {"id":"C3","title":"Address Cursor MCP reload issue","why":"Cursor MCP may need a reload in open sessions, impacting user experience.","effort":"S","ship_in":"0.4.5"},
+    {"id":"C4","title":"Ensure determinism fixtures are clear","why":"The determinism fixtures need to be clearly documented and easily accessible for users.","effort":"M","ship_in":"docs"},
+    {"id":"C5","title":"Review and update README quickstart","why":"The README quickstart should be reviewed and updated to reflect the current state of the project.","effort":"S","ship_in":"docs"},
+    {"id":"C6","title":"Fix GitHub Action reusable gate","why":"The GitHub Action reusable gate needs to be fixed to ensure it works correctly.","effort":"M","ship_in":"0.4.5"},
+    {"id":"C7","title":"Update dashboard localization","why":"The dashboard localization needs to be updated to ensure proper EN/RU support.","effort":"M","ship_in":"0.4.5"}
+  ],
+  "should_do_soon": [
+    {"id":"S1","title":"Enhance CI pipeline","why":"The CI pipeline could be enhanced to provide better coverage and faster feedback.","effort":"M"},
+    {"id":"S2","title":"Improve documentation for MCP","why":"The documentation for MCP needs to be improved to ensure users understand its usage.","effort":"M"},
+    {"id":"S3","title":"Add more examples and demos","why":"Additional examples and demos could help users understand the project better.","effort":"S"}
+  ],
+  "explicitly_skip": [
+    {"id":"X1","title":"Develop second engine","why":"The project constraints explicitly state no second engine should be developed."},
+    {"id":"X2","title":"Implement macOS native build","why":"macOS native build is not critical for external users and is not a priority."},
+    {"id":"X3","title":"Create SaaS offering","why":"SaaS is not a critical requirement for the project's current state and scope."},
+    {"id":"X4","title":"Integrate LLM auto-futures","why":"LLM auto-futures are not relevant to the current project scope and constraints."}
+  ],
+  "max_ship_set_0_4_5": ["C1","C2","C3","C4","C5","C6","C7"],
+  "one_paragraph_verdict": "The project is mostly ready for external users, but there are critical issues that need to be addressed before the next release, including resolving PyPI native wheels version mismatch, updating outreach documentation, addressing Cursor MCP reload issues, ensuring determinism fixtures are clear, reviewing and updating the README quickstart, fixing the GitHub Action reusable gate, and updating dashboard localization. These issues should be prioritized to ensure a smooth user experience."
+}

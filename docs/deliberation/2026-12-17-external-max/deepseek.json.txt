@@ -1,0 +1,112 @@
+{
+  "critical_now": [
+    {
+      "id": "C1",
+      "title": "Make native publish idempotent and align forkcast-native to 0.4.4",
+      "why": "PyPI already has dup-forkcast 0.4.4 but forkcast-native remains 0.4.3, and retriggering tag v0.4.4 hits PyPI 400 File already exists. External users installing the optional extra can get a version-skewed native wheel, and maintainers cannot safely re-run release. Guard native upload with a PyPI existence check or skip-existing, bump native to 0.4.4, and add a release note that native 0.4.3 is compatible or publish 0.4.4 wheels.",
+      "effort": "S",
+      "ship_in": "0.4.5"
+    },
+    {
+      "id": "C2",
+      "title": "Add a first-5-minutes smoke test for the published 0.4.4 artifact",
+      "why": "The quickstart and MCP selftest are documented, but external trust depends on proving the exact PyPI artifact installs and runs. Add a CI/release job that pip-installs dup-forkcast==0.4.4 in a clean venv, runs forkcast --version, forkcast verify --determinism --fixtures, and the MCP --selftest, then fails the release if any step breaks.",
+      "effort": "S",
+      "ship_in": "0.4.5"
+    },
+    {
+      "id": "C3",
+      "title": "Document and test the optional native extra version contract",
+      "why": "Users need to know whether `pip install dup-forkcast[native]` is expected to pull 0.4.3 while core is 0.4.4, and what happens on mismatch. Add a short compatibility table to PYPI/README and a doctor check or warning when core and native versions differ, so version skew is visible instead of silent.",
+      "effort": "S",
+      "ship_in": "0.4.5"
+    },
+    {
+      "id": "C4",
+      "title": "Make MCP reload requirement explicit in quickstart and selftest output",
+      "why": "Cursor MCP may need a reload in open sessions, which is a common first-run failure. Add one line to the MCP quickstart and have `--selftest` print a clear 'reload Cursor window if tools are not listed' hint, reducing false 'MCP broken' reports.",
+      "effort": "S",
+      "ship_in": "docs"
+    },
+    {
+      "id": "C5",
+      "title": "Publish the first outreach post from the existing OUTREACH list",
+      "why": "The outreach list exists only in docs, so external discovery is still zero. Ship one concrete Show HN or Reddit post that leads with the deterministic verify command and the honesty limits, not feature count. This is the highest-leverage external-readiness step after install reliability.",
+      "effort": "S",
+      "ship_in": "ops"
+    },
+    {
+      "id": "C6",
+      "title": "Add a release checklist that prevents tag retrigger 400s",
+      "why": "The v0.4.4 retrigger failure is an operational trap that will recur. Add a short RELEASE.md checklist: bump both package versions, verify PyPI state, use skip-existing, and never retrigger a published tag without checking native upload state.",
+      "effort": "S",
+      "ship_in": "docs"
+    }
+  ],
+  "should_do_soon": [
+    {
+      "id": "S1",
+      "title": "Add a pinned-version quickstart path for 0.4.4",
+      "why": "A quickstart that installs latest can drift from the tested artifact. Show `pip install dup-forkcast==0.4.4` alongside latest so users can reproduce the exact release.",
+      "effort": "S"
+    },
+    {
+      "id": "S2",
+      "title": "Surface the honesty limits in the first screen of README",
+      "why": "The honesty section is kept, but external trust improves if the top of README states what Forkcast does not do (no invented PASS, no soak claims) before the feature list.",
+      "effort": "S"
+    },
+    {
+      "id": "S3",
+      "title": "Add a doctor check for MCP config presence",
+      "why": "`forkcast doctor` already exists; adding a check for Cursor mcp.json presence and protocol version would catch the most common setup gap before users file issues.",
+      "effort": "M"
+    },
+    {
+      "id": "S4",
+      "title": "Add a CI example that runs the reusable gate on a sample repo",
+      "why": "The GitHub Action and reusable gate shipped, but an external user needs a copy-paste workflow that is known to pass. Add one minimal workflow to examples/ and link it from CI docs.",
+      "effort": "S"
+    },
+    {
+      "id": "S5",
+      "title": "Record a short terminal demo of the 5-minute quickstart",
+      "why": "A 60-second asciinema or GIF of install, verify, and MCP selftest lowers first-run friction and gives outreach posts a concrete artifact.",
+      "effort": "M"
+    }
+  ],
+  "explicitly_skip": [
+    {
+      "id": "X1",
+      "title": "Expand MCP beyond the 3 tools",
+      "why": "Constraint is exactly 3 tools; adding more would violate the product boundary and increase surface area without improving first-run trust.",
+      "effort": "L"
+    },
+    {
+      "id": "X2",
+      "title": "Build a second engine or LLM auto-futures",
+      "why": "Explicitly out of scope and would undermine the determinism and honesty positioning.",
+      "effort": "L"
+    },
+    {
+      "id": "X3",
+      "title": "Add macOS native wheels as a critical path",
+      "why": "Not stated as a blocker; native win/linux wheels already exist and macOS can wait until demand is proven.",
+      "effort": "L"
+    },
+    {
+      "id": "X4",
+      "title": "Add more CLI commands for release management",
+      "why": "CLI bloat is a stated constraint; a RELEASE.md checklist and CI guard solve the 400 problem without new commands.",
+      "effort": "M"
+    },
+    {
+      "id": "X5",
+      "title": "Invent PASS or soak claims for marketing",
+      "why": "Directly violates the honesty constraint and the known residual that no invented PASS/soak is allowed.",
+      "effort": "S"
+    }
+  ],
+  "max_ship_set_0_4_5": ["C1", "C2", "C3", "C4", "C6"],
+  "one_paragraph_verdict": "Forkcast is feature-complete for external use, but the release surface still has two trust gaps: native 0.4.3 vs core 0.4.4 version skew with a non-idempotent publish path, and no clean-room smoke test proving the published 0.4.4 artifact runs the quickstart and MCP selftest. Fix those first, make the native extra contract and MCP reload explicit, and add a release checklist so tag retriggers cannot produce PyPI 400s again. Outreach is the next lever after install reliability; do not add MCP tools, a second engine, or new CLI surface."
+}
