@@ -38,6 +38,8 @@ jobs:
           python -m forkcast rank --freeze .forkcast/morph-freeze.json --dry-run --format text
       - name: SARIF smoke
         run: python -m forkcast rank --dry-run --format sarif --out .forkcast/rank.sarif
+      - name: MCP selftest
+        run: python -m forkcast mcp --selftest
       - name: Selftest
         run: python -m forkcast selftest
 

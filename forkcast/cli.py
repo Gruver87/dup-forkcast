@@ -548,7 +548,7 @@ Install
 
 Commands: init | add | rank | freeze | bench | drift | history | doctor | pack |
           watch | serve | github | compare | batch | update | show | verify |
-          validate | explain | selftest
+          validate | mcp | explain | selftest
 
 Optional Rust accel: .\\scripts\\build_native.ps1
 Python fallback always works without Rust.
@@ -1054,9 +1054,20 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--format", choices=("text", "json"), default="text")
     b.set_defaults(func=cmd_batch)
 
+    s = sub.add_parser("mcp", help="MCP stdio server (3 tools) or --selftest")
+    s.add_argument("--selftest", action="store_true", help="in-process MCP smoke test")
+    s.set_defaults(func=cmd_mcp)
+
     s = sub.add_parser("selftest", help="run unit tests")
     s.set_defaults(func=cmd_selftest)
     return p
+
+
+def cmd_mcp(args: argparse.Namespace) -> int:
+    from .mcp_server import main as mcp_main
+
+    argv = ["--selftest"] if getattr(args, "selftest", False) else []
+    return int(mcp_main(argv))
 
 
 def cmd_selftest(args: argparse.Namespace) -> int:

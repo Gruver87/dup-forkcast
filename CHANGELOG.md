@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.4 — 2026-12-17
+
+External-user readiness (docs + MCP, no CLI bloat):
+
+- MCP stdio: `forkcast_rank`, `forkcast_drift`, `forkcast_validate`
+  (`forkcast mcp` / `forkcast-mcp`, protocol 2025-11-25, `--selftest`)
+- Docs: SCORING, DRIFT, LIMITS, COMPARE, DETERMINISM, CI, OUTREACH
+- README: 5-minute quick start, rank table, limits/compare/MCP; removed
+  «never audit PASS» from the lead paragraph (Honesty section kept)
+- `examples/payments` catalog; CI runs `forkcast mcp --selftest`
+- `server.json` for registry metadata
+
 ## 0.4.3 — 2026-12-17
 
 Close-out cut:

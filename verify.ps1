@@ -1,4 +1,4 @@
-﻿# Local verification gate for dup-forkcast 0.4.0
+﻿# Local verification gate for dup-forkcast 0.4.4
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
@@ -7,6 +7,10 @@ python -m pip install -e . -q
 
 Write-Host "== unittest =="
 python -m unittest discover -s tests -v
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+Write-Host "== mcp --selftest =="
+python -m forkcast mcp --selftest
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Write-Host "== doctor =="

@@ -1,4 +1,7 @@
 catalog "demo-futures"
+catalog_version 1
+
+setting contested_at = 5
 
 fork modular_core {
     horizon: "2027-12-01"
@@ -21,4 +24,13 @@ fork http_in_domain {
     prefer_symbol: ["Flask", "route"]
     avoid_symbol: []
     realize_at: 60
+}
+
+fork docs_only {
+    horizon: "2026-06-01"
+    weight: 0.5
+    claim: "Architecture lives only in markdown ADRs"
+    require_present: ["docs/adr/**"]
+    require_absent: ["domain/**"]
+    realize_at: 80
 }

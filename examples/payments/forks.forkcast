@@ -1,0 +1,27 @@
+catalog "payments"
+catalog_version 1
+
+setting ignore = ["tests"]
+setting contested_at = 5
+
+fork edge_cache {
+    horizon: "2027-06-01"
+    weight: 1.2
+    claim: "Edge cache replaces legacy sessions"
+    scope: ["src/**"]
+    require_present: ["src/cache/edge.py"]
+    require_absent: ["src/legacy/sessions/**"]
+    prefer_symbol: ["EdgeCache"]
+    avoid_symbol: ["LegacySession"]
+    realize_at: 75
+}
+
+fork legacy_sessions {
+    horizon: "2027-06-01"
+    weight: 1.0
+    claim: "Legacy sessions stay"
+    scope: ["src/**"]
+    require_present: ["src/legacy/sessions/**"]
+    require_absent: ["src/cache/edge.py"]
+    realize_at: 75
+}

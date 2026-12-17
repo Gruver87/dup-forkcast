@@ -1,0 +1,31 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Gruver87/dup-forkcast",
+  "title": "DUP Forkcast",
+  "description": "Rank competing design futures by morphometry. Tools: forkcast_rank, forkcast_drift, forkcast_validate. Scores = resemblance, not audit PASS.",
+  "version": "0.4.4",
+  "repository": {
+    "url": "https://github.com/Gruver87/dup-forkcast",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "dup-forkcast",
+      "version": "0.4.4",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "description": "Run the MCP stdio server",
+          "isRequired": true,
+          "format": "string",
+          "value": "mcp",
+          "default": "mcp"
+        }
+      ]
+    }
+  ]
+}
