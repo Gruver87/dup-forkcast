@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
-__version__ = "0.4.5"
+__version__ = "0.4.6"
 __all__ = ["__version__", "score", "load_catalog", "scan", "fetch_github"]
 
 

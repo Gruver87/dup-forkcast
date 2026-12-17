@@ -3,7 +3,7 @@
   "name": "io.github.Gruver87/dup-forkcast",
   "title": "DUP Forkcast",
   "description": "Rank competing design futures by morphometry. Tools: forkcast_rank, forkcast_drift, forkcast_validate. Scores = resemblance, not audit PASS.",
-  "version": "0.4.5",
+  "version": "0.4.6",
   "repository": {
     "url": "https://github.com/Gruver87/dup-forkcast",
     "source": "github"
@@ -12,7 +12,7 @@
     {
       "registryType": "pypi",
       "identifier": "dup-forkcast",
-      "version": "0.4.5",
+      "version": "0.4.6",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"

@@ -8,15 +8,15 @@ Trusted Publisher + GitHub Environment `pypi` уже работают для **`
 | Package | Role | Same tag? |
 |---------|------|-----------|
 | `dup-forkcast` | core CLI / MCP / scoring | required |
-| `forkcast-native` | optional Rust accel | **same `X.Y.Z` as core** from 0.4.5 |
+| `forkcast-native` | optional Rust accel | **same `X.Y.Z` as core** from 0.4.6 |
 
 Install matching pair:
 
 ```bash
-pip install dup-forkcast==0.4.5
-pip install 'dup-forkcast[native]==0.4.5'   # pulls forkcast-native==0.4.5
+pip install dup-forkcast==0.4.6
+pip install 'dup-forkcast[native]==0.4.6'   # pulls forkcast-native==0.4.6
 # or
-pip install forkcast-native==0.4.5
+pip install forkcast-native==0.4.6
 ```
 
 `forkcast doctor` tips when installed native version ≠ core. Mismatch is not a hard failure — pure Python still works.
@@ -51,7 +51,7 @@ Actions → Publish forkcast-native (PyPI) → Run workflow → publish=true, ta
 Clean-room check (after index catches up):
 
 ```powershell
-.\scripts\pypi_smoke.ps1 -Version 0.4.5
+.\scripts\pypi_smoke.ps1 -Version 0.4.6
 ```
 
 Honesty: PyPI presence ≠ audit PASS.

@@ -4,7 +4,7 @@
 
 ```yaml
 - uses: actions/checkout@v5
-- uses: Gruver87/dup-forkcast@v0.4.5
+- uses: Gruver87/dup-forkcast@v0.4.6
   with:
     comment-pr: true
     fail-on: "25"
@@ -19,7 +19,7 @@ Copy-paste: [`examples/workflows/forkcast-pr-gate.yml`](../examples/workflows/fo
 ```yaml
 jobs:
   forkcast:
-    uses: Gruver87/dup-forkcast/.github/workflows/reusable-gate.yml@v0.4.5
+    uses: Gruver87/dup-forkcast/.github/workflows/reusable-gate.yml@v0.4.6
     with:
       comment-pr: true
     permissions:

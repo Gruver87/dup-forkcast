@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.6 — 2026-12-17
+
+Hotfix: MCP `--selftest` reload hint used ASCII `->` so Windows cp1252 consoles do not crash after OK.
+
 ## 0.4.5 — 2026-12-17
 
 Release-trust cut from DeepSeek + Qwen deliberation (`docs/deliberation/2026-12-17-external-max/`):

@@ -35,10 +35,10 @@ future a catalog entry, scores the tree (paths / imports / symbols / negative
 space), and ranks which future the code is becoming.
 
 Deterministic: forkcast verify --determinism --fixtures
-CI: uses: Gruver87/dup-forkcast@v0.4.5
+CI: uses: Gruver87/dup-forkcast@v0.4.6
 Honesty: scores = resemblance, not audit PASS / readiness.
 
-pip install dup-forkcast==0.4.5
+pip install dup-forkcast==0.4.6
 https://github.com/Gruver87/dup-forkcast
 
 Please try it on a real contested fork and tell us where it broke.

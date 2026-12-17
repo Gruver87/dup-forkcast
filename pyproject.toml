@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dup-forkcast"
-version = "0.4.5"
+version = "0.4.6"
 description = "See which architecture your codebase is becoming — scored design futures."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -28,7 +28,7 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
-native = ["forkcast-native==0.4.5"]
+native = ["forkcast-native==0.4.6"]
 
 [project.urls]
 Homepage = "https://github.com/Gruver87/dup-forkcast"

@@ -1,4 +1,4 @@
-"""Composite action + reusable workflow surface for 0.4.5."""
+"""Composite action + reusable workflow surface for 0.4.6."""
 from __future__ import annotations
 
 import unittest
@@ -26,7 +26,7 @@ class ActionSurfaceTests(unittest.TestCase):
     def test_reusable_and_gate(self) -> None:
         reusable = (ROOT / ".github/workflows/reusable-gate.yml").read_text(encoding="utf-8")
         self.assertIn("workflow_call", reusable)
-        self.assertIn("Gruver87/dup-forkcast@v0.4.5", reusable)
+        self.assertIn("Gruver87/dup-forkcast@v0.4.6", reusable)
         gate = (ROOT / ".github/workflows/forkcast-gate.yml").read_text(encoding="utf-8")
         self.assertIn("uses: ./", gate)
         self.assertIn("install-from: path", gate)
@@ -60,7 +60,7 @@ class ActionSurfaceTests(unittest.TestCase):
     def test_readme_action_and_pypi(self) -> None:
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("pip install dup-forkcast", readme)
-        self.assertIn("uses: Gruver87/dup-forkcast@v0.4.5", readme)
+        self.assertIn("uses: Gruver87/dup-forkcast@v0.4.6", readme)
 
 
 if __name__ == "__main__":
